@@ -65,15 +65,36 @@ async function auto(indexPath, secretPath, outPath) {
   let sel = cands.slice(0, 3); let p = sel.reduce((s, x) => s * x.p, 1);
   if (p < 0.40) { sel = cands.slice(0, 2); p = sel.reduce((s, x) => s * x.p, 1); }
   const ticket = sel.length >= 2 ? { sel, p } : { sel: [], p: 0 };
-  // Grandes affiches : matchs de foot / coupes d'Europe les plus équilibrés
-  const big = D.filter(d => d.sp === 'foot' || d.sp === 'euro').sort((x, y) => Math.abs(x.r.p1 - x.r.p2) - Math.abs(y.r.p1 - y.r.p2)).slice(0, 3);
-  const an = big.map(d => {
-    const r = d.r, pk = A.picks(r, d.h, d.a);
-    return { h: d.h, a: d.a, comp: comp(d), tm: d.tm, xg: (r.lh.toFixed(2) + ' – ' + r.la.toFixed(2)).replace(/\./g, ','),
-      scores: r.top.slice(0, 3).map(t => [t[0], t[1], +t[2].toFixed(4)]), pick: pk[0][0] + ' (' + Math.round(pk[0][1] * 100) + ' %)',
-      forme: '', h2h: '', abs: '', but: [],
-      txt: `Selon le modèle : victoire ${d.h} ${Math.round(r.p1 * 100)} %, nul ${Math.round(r.px * 100)} %, victoire ${d.a} ${Math.round(r.p2 * 100)} %. Les deux équipes marquent : ${Math.round(r.btts * 100)} %. Plus de 2,5 buts : ${Math.round(r.ov[2][1] * 100)} %.` };
-  });
+  // Grandes affiches : les 5 plus belles affiches de chaque sport (deux équipes fortes et proches)
+  const pct = x => Math.round(x * 100) + ' %', dec = x => x.toFixed(2).replace('.', ',');
+  const str = (d, i) => { const t = d.l.t[i]; return d.sp === 'foot' ? ((t[2] - t[3]) + (t[5] - t[6])) / Math.max(1, t[1] + t[4]) : (t[2] - t[3]) / Math.max(1, t[1]); };
+  const score = d => { const x = str(d, d.hx), y = str(d, d.ax); return x + y - 0.5 * Math.abs(x - y); };
+  const an = [];
+  for (const sp of ['foot', 'euro', 'basket', 'hockey']) {
+    const S = D.filter(d => d.sp === sp && d.hx != null && d.ax != null).sort((x, y) => score(y) - score(x)).slice(0, 5);
+    for (const d of S) {
+      const r = d.r, o = { sp, h: d.h, a: d.a, comp: comp(d), tm: d.tm, forme: '', h2h: '', abs: '', but: [] };
+      if (sp === 'basket') {
+        const pk = A.opicks(r, d.h, d.a);
+        o.xg = Math.round(r.ph) + ' – ' + Math.round(r.pa) + ' pts';
+        o.txt = `Selon le modèle : victoire ${d.h} ${pct(r.p1)}, victoire ${d.a} ${pct(r.p2)}. Écart prévu ${Math.abs(Math.round(r.mu))} pts pour ${r.fav === 1 ? d.h : d.a}, total attendu ≈ ${Math.round(r.tot)} pts.`;
+        o.pick = pk[0][0] + ' (' + pct(pk[0][1]) + ')';
+      } else if (sp === 'hockey') {
+        const pk = A.opicks(r, d.h, d.a);
+        o.xg = dec(r.lh) + ' – ' + dec(r.la);
+        o.txt = `Selon le modèle (60 min) : ${d.h} ${pct(r.p1)}, nul ${pct(r.px)}, ${d.a} ${pct(r.p2)}. Vainqueur prolongation incluse : ${d.h} ${pct(r.w1)}, ${d.a} ${pct(r.w2)}. Plus de 5,5 buts : ${pct(r.ov[2][1])}.`;
+        o.scores = r.top.slice(0, 3).map(t => [t[0], t[1], +t[2].toFixed(4)]);
+        o.pick = pk[0][0] + ' (' + pct(pk[0][1]) + ')';
+      } else {
+        const pk = A.picks(r, d.h, d.a);
+        o.xg = dec(r.lh) + ' – ' + dec(r.la);
+        o.txt = `Selon le modèle : victoire ${d.h} ${pct(r.p1)}, nul ${pct(r.px)}, victoire ${d.a} ${pct(r.p2)}. Les deux équipes marquent : ${pct(r.btts)}. Plus de 2,5 buts : ${pct(r.ov[2][1])}.`;
+        o.scores = r.top.slice(0, 3).map(t => [t[0], t[1], +t[2].toFixed(4)]);
+        o.pick = pk[0][0] + ' (' + pct(pk[0][1]) + ')';
+      }
+      an.push(o);
+    }
+  }
   const sec = readJ(secretPath, blank());
   const F = A.FIX;
   if (ticket.sel.length && !sec.hist.some(x => x.d === F.label)) sec.hist.push({ d: F.label, date: F.date, sel: ticket.sel.map(s => ({ bet: s.bet, h: s.h, a: s.a, comp: s.comp })), p: +ticket.p.toFixed(4), odd: null, res: null });
