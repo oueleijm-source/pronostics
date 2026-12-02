@@ -66,6 +66,7 @@ async function snapshot(indexPath, out) {
     return { sp: d.sp, comp: (d.l.c ? d.l.c + ' · ' : '') + d.l.n, tm: d.tm, h: d.h, a: d.a, note: d.note || '', bets };
   });
   fs.writeFileSync(out, JSON.stringify({ date: F.date, label: F.label, items }, null, 1));
+  dom.window.close();
   console.log(`Snapshot ${F.date} : ${items.length} matchs, ${items.reduce((s, i) => s + i.bets.length, 0)} paris (${safe.size} BY OIJM).`);
 }
 function gradeAll(snapPath, scoresPath, indexPath) {

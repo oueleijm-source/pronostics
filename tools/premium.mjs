@@ -110,6 +110,7 @@ async function auto(indexPath, secretPath, outPath) {
   const payload = { date: F.date, label: F.label, ticket, vb: [], vbNote: '', an,
     bilan: { since: '2 décembre 2026', hist: sec.hist.slice(-60), note: '' } };
   writeJ(secretPath, sec); writeJ(outPath, payload);
+  dom.window.close();
   console.log(`Contenu ${F.date} : ticket ${ticket.sel.length} sélection(s) (${(ticket.p * 100).toFixed(1)} %), ${an.length} analyse(s).`);
 }
 
