@@ -67,14 +67,20 @@ async function auto(indexPath, secretPath, outPath) {
   const ticket = sel.length >= 2 ? { sel, p } : { sel: [], p: 0 };
   // Grandes affiches : les 5 plus belles affiches de chaque sport (deux équipes fortes et proches)
   const pct = x => Math.round(x * 100) + ' %', dec = x => x.toFixed(2).replace('.', ',');
-  const str = (d, i) => { const t = d.l.t[i]; return d.sp === 'foot' ? ((t[2] - t[3]) + (t[5] - t[6])) / Math.max(1, t[1] + t[4]) : (t[2] - t[3]) / Math.max(1, t[1]); };
+  const str = (d, i) => { const t = d.l.t[i]; if (d.sp === 'tennis') return t[1]; if (d.sp === 'badminton') return 1000 * Math.log10(t[1]); return d.sp === 'foot' ? ((t[2] - t[3]) + (t[5] - t[6])) / Math.max(1, t[1] + t[4]) : (t[2] - t[3]) / Math.max(1, t[1]); };
   const score = d => { const x = str(d, d.hx), y = str(d, d.ax); return x + y - 0.5 * Math.abs(x - y); };
   const an = [];
-  for (const sp of ['foot', 'euro', 'basket', 'hockey']) {
+  for (const sp of ['foot', 'euro', 'basket', 'hockey', 'tennis', 'badminton']) {
     const S = D.filter(d => d.sp === sp && d.hx != null && d.ax != null).sort((x, y) => score(y) - score(x)).slice(0, 5);
     for (const d of S) {
       const r = d.r, o = { sp, h: d.h, a: d.a, comp: comp(d), tm: d.tm, forme: '', h2h: '', abs: '', but: [] };
-      if (sp === 'basket') {
+      if (sp === 'tennis' || sp === 'badminton') {
+        const pk = A.opicks(r, d.h, d.a), U = sp === 'tennis' ? ['set', 'sets', 'jeux'] : ['jeu', 'jeux', 'points'];
+        o.xg = sp === 'tennis' ? r.tot.toFixed(1).replace('.', ',') : String(Math.round(r.tot));
+        o.txt = `Selon le modèle : victoire ${d.h} ${pct(r.p1)}, victoire ${d.a} ${pct(r.p2)}. Premier ${U[0]} pour ${r.pset >= .5 ? d.h : d.a} (${pct(Math.max(r.pset, 1 - r.pset))}). Match en ${sp === 'tennis' && r.bo === 5 ? '5 sets' : '3 ' + U[1]} : ${pct(r.deci)}.`;
+        o.scores = r.ss.slice().sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, p]) => [+k[0], +k[2], +p.toFixed(4)]);
+        o.pick = pk[0][0] + ' (' + pct(pk[0][1]) + ')';
+      } else if (sp === 'basket') {
         const pk = A.opicks(r, d.h, d.a);
         o.xg = Math.round(r.ph) + ' – ' + Math.round(r.pa) + ' pts';
         o.txt = `Selon le modèle : victoire ${d.h} ${pct(r.p1)}, victoire ${d.a} ${pct(r.p2)}. Écart prévu ${Math.abs(Math.round(r.mu))} pts pour ${r.fav === 1 ? d.h : d.a}, total attendu ≈ ${Math.round(r.tot)} pts.`;
