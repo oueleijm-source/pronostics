@@ -69,10 +69,10 @@ async function auto(indexPath, secretPath, outPath) {
   const ticket = sel.length >= 2 ? { sel, p } : { sel: [], p: 0 };
   // Grandes affiches : les 5 plus belles affiches de chaque sport (deux équipes fortes et proches)
   const pct = x => Math.round(x * 100) + ' %', dec = x => x.toFixed(2).replace('.', ',');
-  const str = (d, i) => { const t = d.l.t[i]; if (d.sp === 'tennis') return t[1]; if (d.sp === 'badminton') return 1000 * Math.log10(t[1]); return d.sp === 'foot' ? ((t[2] - t[3]) + (t[5] - t[6])) / Math.max(1, t[1] + t[4]) : (t[2] - t[3]) / Math.max(1, t[1]); };
+  const str = (d, i) => { const t = d.l.t[i]; if (d.sp === 'coupe') return Math.log(i === d.hx ? d.r.sH : d.r.sA); if (d.sp === 'tennis') return t[1]; if (d.sp === 'badminton') return 1000 * Math.log10(t[1]); return d.sp === 'foot' ? ((t[2] - t[3]) + (t[5] - t[6])) / Math.max(1, t[1] + t[4]) : (t[2] - t[3]) / Math.max(1, t[1]); };
   const score = d => { const x = str(d, d.hx), y = str(d, d.ax); return x + y - 0.5 * Math.abs(x - y); };
   const an = [];
-  for (const sp of ['foot', 'euro', 'basket', 'hockey', 'tennis', 'badminton']) {
+  for (const sp of ['foot', 'coupe', 'euro', 'basket', 'hockey', 'tennis', 'badminton']) {
     const S = D.filter(d => d.sp === sp && d.hx != null && d.ax != null).sort((x, y) => score(y) - score(x)).slice(0, 5);
     for (const d of S) {
       const r = d.r, o = { sp, h: d.h, a: d.a, comp: comp(d), tm: d.tm, forme: '', h2h: '', abs: '', but: [] };
@@ -97,6 +97,7 @@ async function auto(indexPath, secretPath, outPath) {
         const pk = A.picks(r, d.h, d.a);
         o.xg = dec(r.lh) + ' – ' + dec(r.la);
         o.txt = `Selon le modèle : victoire ${d.h} ${pct(r.p1)}, nul ${pct(r.px)}, victoire ${d.a} ${pct(r.p2)}. Les deux équipes marquent : ${pct(r.btts)}. Plus de 2,5 buts : ${pct(r.ov[2][1])}.`;
+        if (sp === 'coupe' && !r.leg) o.txt += ` Qualification (prolongation et tirs au but compris) : ${d.h} ${pct(r.q1)}, ${d.a} ${pct(r.q2)}.`;
         o.scores = r.top.slice(0, 3).map(t => [t[0], t[1], +t[2].toFixed(4)]);
         o.pick = pk[0][0] + ' (' + pct(pk[0][1]) + ')';
       }
