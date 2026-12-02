@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b4a33">
+<meta name="theme-color" content="#0a0f1c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Pronostics Foot</title>
+<title>Prono OIJM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -17,11 +17,11 @@
    PICTURE: le score le plus probable en grand + la grille des scores exacts (heatmap).
    COLOUR and TYPE: vert pelouse profond, blanc craie, jaune carton ; Barlow Condensed pour les chiffres.
    LAYOUT: bandeau tableau d'affichage, puis cartes de marchés, buteurs, value bets, méthode. */
-:root{color-scheme:light dark;
---bg:light-dark(#f3f6f1,#06120d);--ink:light-dark(#0c1a14,#e6efe8);--mut:light-dark(#4d5f56,#9db2a6);
---card:light-dark(#ffffff,#0e2119);--line:light-dark(#dbe4dd,#1d3a2d);
---pitch:#0b4a33;--pitch2:#0e5c40;--chalk:#f4f8f2;--acc:#f2c230;--neg:light-dark(#b42318,#ff8a80);--pos:light-dark(#0b7a4b,#5fd69b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--bg:#0a0f1c;--ink:#e6edf5;--mut:#8fa0b8;
+--card:#111a2c;--line:#1f2b42;
+--pitch:#0f1a30;--pitch2:#10b981;--chalk:#eef3f9;--acc:#22e58a;--neg:#ff7a7a;--pos:#34d399}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(22px,4vw,56px) max(5vw,16px)}
@@ -31,29 +31,29 @@ h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:12px}
 h3{font-size:16px;margin:0 0 8px;font-weight:600}
 .small{font-size:13px;color:var(--mut)}
 /* tableau d'affichage */
-.board{background:linear-gradient(180deg,var(--pitch),#082f21);color:var(--chalk);position:relative;overflow:hidden}
+.board{background:linear-gradient(180deg,var(--pitch),#070b15);color:var(--chalk);position:relative;overflow:hidden}
 .board::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 80px,rgba(255,255,255,.035) 80px 160px);pointer-events:none}
 .board .wrap{position:relative}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:22px}
-.top .small{color:#b9d3c4}
+.top .small{color:#9fb0c8}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
 select,input,textarea,button{font:inherit;font-size:16px;border-radius:10px}
 select,input,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .board select{background:rgba(255,255,255,.1);color:var(--chalk);border-color:rgba(255,255,255,.25)}
 .board select option{color:#0c1a14}
-button{min-height:44px;padding:8px 16px;border:0;background:var(--acc);color:#1a1400;font-weight:600;cursor:pointer}
+button{min-height:44px;padding:8px 16px;border:0;background:var(--acc);color:#03140b;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:inherit;border:1px solid currentColor}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .vs{font-family:"Barlow Condensed";font-weight:800;font-size:20px;color:var(--acc)}
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;margin:26px 0 8px;text-align:center}
 .score .tn{font-family:"Barlow Condensed";font-weight:600;font-size:clamp(18px,3vw,28px);overflow-wrap:anywhere}
-.score .big{font-family:"Barlow Condensed";font-weight:800;font-size:clamp(64px,13vw,132px);line-height:.9;background:#04170f;border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 22px;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
-.xg{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;color:#cfe2d6;font-size:15px}
+.score .big{font-family:"Barlow Condensed";font-weight:800;font-size:clamp(64px,13vw,132px);line-height:.9;background:#060a14;border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 22px;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.xg{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;color:#c8d4e5;font-size:15px}
 .xg b{color:var(--chalk)}
 .bar{display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:22px;font-family:"Barlow Condensed";font-weight:600;font-size:17px}
 .bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;transition:flex-basis .5s}
-.bar .h{background:var(--acc);color:#1a1400}.bar .d{background:#d9e6dd;color:#0c1a14}.bar .a{background:#2f8f66;color:#fff}
-.legend{display:flex;justify-content:space-between;font-size:13px;color:#b9d3c4;margin-top:6px}
+.bar .h{background:var(--acc);color:#03140b}.bar .d{background:#94a3b8;color:#0a0f1c}.bar .a{background:#0e9f6e;color:#fff}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:#9fb0c8;margin-top:6px}
 /* cartes */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
@@ -81,22 +81,22 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .form label{font-size:13px;color:var(--mut);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .note{max-width:70ch}
-.alt{background:light-dark(#e7eee8,#0a1a13)}
+.alt{background:#0d1424}
 .lgrow{display:grid;grid-template-columns:auto minmax(0,320px);gap:12px;align-items:center;margin-bottom:12px}
-.lgrow .small{color:#b9d3c4;font-weight:600}
-.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--acc);color:#1a1400;font-size:13px;font-weight:600;margin-left:6px}
+.lgrow .small{color:#9fb0c8;font-weight:600}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--acc);color:#03140b;font-size:13px;font-weight:600;margin-left:6px}
 .rank td:first-child{color:var(--mut);width:2em}
-.nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:8px max(5vw,16px);background:#06231a;overflow-x:auto}
-.nav a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;color:#cfe2d6;text-decoration:none;font-weight:600}
-.nav a[aria-current=page]{background:var(--acc);color:#1a1400}
+.nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:8px max(5vw,16px);background:#060a14;border-bottom:1px solid #1f2b42;overflow-x:auto}
+.nav a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;color:#c8d4e5;text-decoration:none;font-weight:600}
+.nav a[aria-current=page]{background:var(--acc);color:#03140b}
 .sptabs{display:flex;gap:8px;flex-wrap:wrap;background:var(--bg)}
 .sptabs button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.sptabs button[aria-pressed=true]{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+.sptabs button[aria-pressed=true]{background:var(--acc);color:#03140b;border-color:var(--acc)}
 details.fxd{background:none;border:0;padding:0;margin:0}
 details.fxd>summary{list-style:none}details.fxd>summary::-webkit-details-marker{display:none}
 .view[hidden]{display:none}
-.dayhead{background:linear-gradient(180deg,var(--pitch),#082f21);color:var(--chalk)}
-.dayhead .small{color:#b9d3c4}
+.dayhead{background:linear-gradient(180deg,var(--pitch),#070b15);color:var(--chalk)}
+.dayhead .small{color:#9fb0c8}
 .lgh{font-family:"Barlow Condensed";font-weight:800;font-size:22px;margin:22px 0 8px}
 .fx{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
 .fx:hover{border-color:var(--pitch2)}
@@ -104,11 +104,11 @@ details.fxd>summary{list-style:none}details.fxd>summary::-webkit-details-marker{
 .fx .teams{font-weight:600}
 .fx .sc{font-family:"Barlow Condensed";font-weight:800;font-size:26px;color:var(--pitch2);white-space:nowrap}
 .fx .mini{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:light-dark(#e6efe8,#143326);font-size:14px;white-space:nowrap}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:#16233a;font-size:14px;white-space:nowrap}
 .chip b{font-variant-numeric:tabular-nums}
-.chip.pick{background:var(--acc);color:#1a1400}
+.chip.pick{background:var(--acc);color:#03140b}
 .safe{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
-.safe .n{font-family:"Barlow Condensed";font-weight:800;font-size:28px;color:var(--acc);-webkit-text-stroke:1px #6b5400}
+.safe .n{font-family:"Barlow Condensed";font-weight:800;font-size:28px;color:var(--acc);}
 .safe .bet{font-family:"Barlow Condensed";font-weight:800;font-size:22px;line-height:1.1}
 .safe .pr{font-family:"Barlow Condensed";font-weight:800;font-size:30px;color:var(--pitch2);text-align:right;white-space:nowrap}
 .safe .sub{grid-column:2/4;font-size:14px;color:var(--mut)}
@@ -120,7 +120,7 @@ table{font-size:13px}}
 </style>
 </head>
 <body>
-<nav class="nav" aria-label="Vues"><a href="#jour" data-v="jour">Matchs du jour</a><a href="#coups-surs" data-v="coups-surs">Coups sûrs</a><a href="#match" data-v="match">Analyse d'un match</a></nav>
+<nav class="nav" aria-label="Vues"><a href="#jour" data-v="jour">Matchs du jour</a><a href="#coups-surs" data-v="coups-surs">BY OIJM</a><a href="#match" data-v="match">Analyse d'un match</a></nav>
 
 <div class="view" id="v-jour">
 <section class="band dayhead"><div class="wrap"><h1>Matchs du jour</h1><div class="small" id="dayMeta"></div></div></section>
@@ -131,7 +131,7 @@ table{font-size:13px}}
 </div>
 
 <div class="view" id="v-surs" hidden>
-<section class="band dayhead"><div class="wrap"><h1>Coups sûrs du jour</h1><div class="small" id="safeMeta"></div></div></section>
+<section class="band dayhead"><div class="wrap"><h1>BY OIJM · sélection du jour</h1><div class="small" id="safeMeta"></div></div></section>
 <section class="band"><div class="wrap">
  <p class="warn">Il n'existe pas de pari sans risque. Voici, pour chaque sport, les 10 paris (au maximum) que le modèle juge les plus probables parmi les matchs du jour, un seul par match, entre 70 et 90 % (au-delà, la cote est trop basse pour valoir le coup), hors matchs à la date non confirmée. Plus un pari est probable, plus sa cote est basse : ne le jouez que si la cote du bookmaker dépasse la cote juste.</p>
  <div id="safeList" style="margin-top:16px"></div>

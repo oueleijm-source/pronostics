@@ -1,7 +1,7 @@
-# Pronostics
+# Prono OIJM
 
 Application de pronostics : football (12 championnats et coupes d'Europe), basket (NBA, EuroLeague, Betclic Élite) et hockey (NHL, KHL, Liiga).
-Probabilités, cotes justes, matchs du jour et coups sûrs. Les données sont mises à jour chaque matin.
+Probabilités, cotes justes, matchs du jour et sélection BY OIJM. Les données sont mises à jour chaque matin.
 
 ## Installer sur Android
 

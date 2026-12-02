@@ -1,6 +1,6 @@
 {
-  "name": "Pronostics — foot, basket, hockey",
-  "short_name": "Pronostics",
+  "name": "Prono OIJM — foot, basket, hockey",
+  "short_name": "Prono OIJM",
   "description": "Pronostics du jour : football, coupes d'Europe, basket et hockey. Probabilités, cotes justes et coups sûrs.",
   "lang": "fr",
   "id": "./",
@@ -8,17 +8,61 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#06120d",
-  "theme_color": "#0b4a33",
-  "categories": ["sports"],
+  "background_color": "#0a0f1c",
+  "theme_color": "#0a0f1c",
+  "categories": [
+    "sports"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Matchs du jour", "url": "./#jour", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Coups sûrs", "url": "./#coups-surs", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Analyse d'un match", "url": "./#match", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Matchs du jour",
+      "url": "./#jour",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "BY OIJM",
+      "url": "./#coups-surs",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Analyse d'un match",
+      "url": "./#match",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

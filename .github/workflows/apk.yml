@@ -32,15 +32,15 @@ jobs:
           gradle :app:assembleDebug --no-daemon \
             -PappUrl="https://${OWNER}.github.io/${REPO}/" \
             -PversionCode="${{ github.run_number }}"
-          cp app/build/outputs/apk/debug/app-debug.apk ../Pronostics.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Prono-OIJM.apk
 
       - name: Publier dans « Releases »
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Pronostics ${{ github.run_number }}
+          name: Prono OIJM ${{ github.run_number }}
           make_latest: true
-          files: Pronostics.apk
+          files: Prono-OIJM.apk
           body: |
-            Application Android Pronostics.
-            Sur le téléphone : téléchargez Pronostics.apk, ouvrez-le, autorisez l'installation depuis cette source si Android le demande.
+            Application Android Prono OIJM.
+            Sur le téléphone : téléchargez Prono-OIJM.apk, ouvrez-le, autorisez l'installation depuis cette source si Android le demande.
