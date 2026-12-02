@@ -2,13 +2,15 @@
 // Le registre privé (codes, historique, dernier contenu) est un fichier JSON PRIVÉ, jamais publié sur GitHub.
 //   node tools/premium.mjs auto     <index.html> <secret.json> <payload.json>   contenu calculé du jour (+ ticket ajouté au bilan)
 //   node tools/premium.mjs seal     <index.html> <secret.json> [payload.json]   chiffre le contenu pour les codes actifs
-//   node tools/premium.mjs newcode  <secret.json> <jour|semaine|mois> [nom]     crée un code (puis lancer seal)
+//   node tools/premium.mjs newcode  <secret.json> <essai|jour|semaine|mois> [nom] [--tel 07…] [--force]   crée un code (puis lancer seal)
+//      essai = 2 jours, un seul par numéro WhatsApp (refusé si le numéro a déjà eu un essai, sauf --force)
 //   node tools/premium.mjs revoke   <secret.json> <CODE>                        désactive un code (puis lancer seal)
 //   node tools/premium.mjs list     <secret.json>                               liste les codes
 import fs from 'node:fs';
 const { subtle } = globalThis.crypto;
 const IT = 150000;
-const DAYS = { jour: 1, semaine: 7, mois: 30 };
+const DAYS = { essai: 2, jour: 1, semaine: 7, mois: 30 };
+const tel = s => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-10) : ''; };
 const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const b64 = u => Buffer.from(u).toString('base64');
 const enc = s => new TextEncoder().encode(s);
@@ -114,14 +116,23 @@ const [cmd, ...a] = process.argv.slice(2);
 if (cmd === 'seal') await seal(a[0], a[1], a[2]);
 else if (cmd === 'auto') await auto(a[0], a[1], a[2]);
 else if (cmd === 'newcode') {
-  const sec = readJ(a[0], blank()), plan = a[1]; if (!DAYS[plan]) throw new Error('Formule : jour, semaine ou mois');
+  const sec = readJ(a[0], blank()), plan = a[1]; if (!DAYS[plan]) throw new Error('Formule : essai, jour, semaine ou mois');
+  const rest = a.slice(2), force = rest.includes('--force'), ti = rest.indexOf('--tel');
+  let te = ti; if (ti >= 0) while (te + 1 < rest.length && /^[\d+ .-]+$/.test(rest[te + 1])) te++;
+  const t = ti >= 0 ? tel(rest.slice(ti + 1, te + 1).join('')) : '';
+  const name = rest.filter((x, i) => x !== '--force' && (ti < 0 || i < ti || i > te)).join(' ');
+  if (plan === 'essai') {
+    if (!t) throw new Error('Pour un essai, indiquez le numéro WhatsApp : --tel 07XXXXXXXX');
+    const prev = sec.codes.find(c => c.tel === t);
+    if (prev && !force) { console.log(`REFUSÉ : le numéro ${t} a déjà eu un code (${prev.plan}, ${prev.name || 'sans nom'}, créé le ${prev.created.slice(0, 10)}). Relancez avec --force pour l'accorder quand même.`); process.exit(2); }
+  }
   const code = newCode(), now = new Date();
-  sec.codes.push({ code, plan, name: a.slice(2).join(' ') || '', created: now.toISOString(), exp: new Date(now.getTime() + DAYS[plan] * 864e5).toISOString() });
+  sec.codes.push({ code, plan, name, tel: t, created: now.toISOString(), exp: new Date(now.getTime() + DAYS[plan] * 864e5).toISOString() });
   writeJ(a[0], sec); console.log(code);
 } else if (cmd === 'revoke') {
   const sec = readJ(a[0], blank()); const c = sec.codes.find(x => norm(x.code) === norm(a[1])); if (!c) throw new Error('Code inconnu');
   c.revoked = true; writeJ(a[0], sec); console.log('Révoqué : ' + c.code);
 } else if (cmd === 'list') {
   const sec = readJ(a[0], blank()), now = Date.now();
-  for (const c of sec.codes) console.log([c.code, c.plan, c.name, c.revoked ? 'RÉVOQUÉ' : new Date(c.exp) > now ? 'actif' : 'expiré', c.exp].join(' | '));
+  for (const c of sec.codes) console.log([c.code, c.plan, c.name, c.tel || '', c.revoked ? 'RÉVOQUÉ' : new Date(c.exp) > now ? 'actif' : 'expiré', c.exp].join(' | '));
 } else console.log('Commandes : auto, seal, newcode, revoke, list');
