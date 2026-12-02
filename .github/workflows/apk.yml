@@ -1,0 +1,46 @@
+name: Construire l'APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml', 'icons/**']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Construire
+        working-directory: android
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO="${{ github.event.repository.name }}"
+          gradle :app:assembleDebug --no-daemon \
+            -PappUrl="https://${OWNER}.github.io/${REPO}/" \
+            -PversionCode="${{ github.run_number }}"
+          cp app/build/outputs/apk/debug/app-debug.apk ../Pronostics.apk
+
+      - name: Publier dans « Releases »
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Pronostics ${{ github.run_number }}
+          make_latest: true
+          files: Pronostics.apk
+          body: |
+            Application Android Pronostics.
+            Sur le téléphone : téléchargez Pronostics.apk, ouvrez-le, autorisez l'installation depuis cette source si Android le demande.

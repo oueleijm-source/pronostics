@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Adresse de l'app web, passée par le workflow (-PappUrl=...)
+def appUrl = project.findProperty('appUrl') ?: 'https://example.github.io/pronostics/'
+def code = (project.findProperty('versionCode') ?: '1') as int
+
+android {
+    namespace 'app.pronostics'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.pronostics'
+        minSdk 24
+        targetSdk 34
+        versionCode code
+        versionName "1.0.${code}"
+        buildConfigField 'String', 'APP_URL', "\"${appUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
