@@ -122,7 +122,7 @@ details.fxd>summary{list-style:none}details.fxd>summary::-webkit-details-marker{
 .stat b{display:block;font-family:"Barlow Condensed";font-size:30px;color:var(--acc)}
 .res-g{color:var(--pos);font-weight:700}.res-p{color:var(--neg);font-weight:700}.res-a{color:var(--mut)}
 .psec{margin-top:30px}
-.st{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;border-radius:999px;vertical-align:middle}.st.live{color:#03140b;background:var(--acc);padding:1px 8px;animation:pl 1.6s infinite}.st.end{color:var(--mut);border:1px solid var(--line);padding:0 7px}
+.st{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;border-radius:999px;vertical-align:middle}.st.live{color:#03140b;background:var(--acc);padding:1px 8px;animation:pl 1.6s infinite}.st.end{color:var(--mut);border:1px solid var(--line);padding:0 7px}.st.fin{color:var(--ink)}.gm{font-weight:800;margin:0 4px 0 -2px}.gm.g{color:var(--pos)}.gm.p{color:var(--neg)}
 @keyframes pl{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.st.live{animation:none}}
 .days{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}.days button{flex:0 0 auto;min-width:64px;padding:8px 10px;background:var(--card);color:var(--ink);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;line-height:1.2}
 .days button small{color:var(--mut);font-size:12px}.days button[aria-pressed=true]{background:var(--acc);color:#03140b;border-color:var(--acc)}.days button[aria-pressed=true] small{color:#03140b}.days button.empty{opacity:.45}
@@ -189,7 +189,7 @@ table{font-size:13px}}
 </div>
 <div class="view" id="v-res" hidden>
 <section class="band dayhead"><div class="wrap"><h1>Résultats de nos pronostics</h1><div class="small" id="resMeta"></div></div></section>
-<section class="band"><div class="wrap"><div id="resSum"></div><div id="resList"></div></div></section>
+<section class="band"><div class="wrap"><div id="resToday"></div><div id="resSum"></div><div id="resList"></div></div></section>
 </div>
 <div class="view" id="v-prem" hidden>
 <section class="band dayhead prem-hero"><div class="wrap">
@@ -720,8 +720,58 @@ function allDay(F){
 const chip=(t,p,pk)=>`<span class="chip${pk?' pick':''}">${esc(t)}${p==null?'':` <b>${Math.round(p*100)}%</b>`}</span>`;
 const DUR={foot:115,coupe:125,euro:115,basket:150,hockey:160,tennis:150,badminton:75};
 function koOf(date,tm,sp){if(!date||!/^\d\d:\d\d$/.test(tm||''))return 0;const [y,m,d]=date.split('-').map(Number),[H,M]=tm.split(':').map(Number);return Date.UTC(y,m-1,d+(H<6?1:0),H,M)}
-const stSpan=(date,d)=>{const k=koOf(date,d.tm,d.sp);return k?` <span class="st" data-ko="${k}" data-du="${DUR[d.sp]||120}"></span>`:''};
-function tickSt(){const n=Date.now();document.querySelectorAll('.st[data-ko]').forEach(e=>{const k=+e.dataset.ko,e2=k+e.dataset.du*60000;const s=n<k?'':n<e2?'live':'end';if(e.dataset.s===s)return;e.dataset.s=s;e.className='st'+(s?' '+s:'');e.textContent=s==='live'?'● En cours':s==='end'?'Terminé':''})}
+const stSpan=(date,d)=>{const L=date===FIX.date&&typeof LIVE!=='undefined'?LIVE[d.h+'|'+d.a]:null;if(L&&L.state==='in')return ` <span class="st live" data-s="x">● En cours · ${esc(L.txt)}</span>`;if(L&&L.state==='post')return ` <span class="st end fin" data-s="x">Terminé · ${esc(L.txt)}</span>`;const k=koOf(date,d.tm,d.sp);return k?` <span class="st" data-ko="${k}" data-du="${DUR[d.sp]||120}"></span>`:''};
+function tickSt(){const n=Date.now();document.querySelectorAll('.st[data-ko]:not([data-s=x])').forEach(e=>{const k=+e.dataset.ko,e2=k+e.dataset.du*60000;const s=n<k?'':n<e2?'live':'end';if(e.dataset.s===s)return;e.dataset.s=s;e.className='st'+(s?' '+s:'');e.textContent=s==='live'?'● En cours':s==='end'?'Terminé':''})}
+
+/* ===== Résultats en direct (ESPN) ===== */
+const LIVE={};let liveBusy=false,liveLast=0;
+const ESPN={lg:{fra:'soccer/fra.1',eng:'soccer/eng.1',esp:'soccer/esp.1',ita:'soccer/ita.1',ger:'soccer/ger.1',por:'soccer/por.1',ned:'soccer/ned.1',ksa:'soccer/ksa.1',bel:'soccer/bel.1',tur:'soccer/tur.1',gre:'soccer/gre.1',nor:'soccer/nor.1'},
+ sp:{ucl:'soccer/uefa.champions',uel:'soccer/uefa.europa',uecl:'soccer/uefa.europa.conf',uwcl:'soccer/uefa.wchampions',nba:'basketball/nba',nhl:'hockey/nhl'},
+ cup:{fra:'soccer/fra.coupe_de_france',eng:'soccer/eng.fa',eng2:'soccer/eng.league_cup',esp:'soccer/esp.copa_del_rey',ita:'soccer/ita.coppa_italia',ger:'soccer/ger.dfb_pokal',por:'soccer/por.taca.portugal',ned:'soccer/ned.cup',nor:'soccer/nor.cup'}};
+function espnSlug(d){if(d.sp==='foot')return ESPN.lg[d.l.id];if(d.sp==='coupe')return ESPN.cup[d.l.id.replace('cup-','')];return ESPN.sp[d.l.id]}
+const nrm=x=>String(x||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\b(fc|cf|sc|ac|as|afc|cd|ud|sv|tsg|vfb|vfl|rc|rcd|ssc|us|club|de|the)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const ALIAS={'fc koln':'cologne','bayern munich':'bayern','inter milan':'internazionale','borussia monchengladbach':'monchengladbach','atletico madrid':'atletico','athletic bilbao':'athletic','paris saint germain':'psg','deportivo la coruna':'deportivo','sporting lisbon':'sporting','olympiakos piraeus':'olympiacos'};
+function sim(a,b){a=nrm(a);b=nrm(b);if(!a||!b)return 0;if(a===b)return 1;a=ALIAS[a]||a;if(a===b||b.includes(a)||a.includes(b))return .9;
+ const bg=x=>{const o=[];for(let i=0;i<x.length-1;i++)o.push(x.slice(i,i+2));return o},A=bg(a),B=bg(b);let m=0;const C=B.slice();A.forEach(x=>{const i=C.indexOf(x);if(i>=0){m++;C.splice(i,1)}});return 2*m/(A.length+B.length||1)}
+const tsim=(n,t)=>Math.max(sim(n,t.displayName),sim(n,t.shortDisplayName),sim(n,t.name),sim(n,t.location));
+function evScore(d,ev,ko){const c=ev.competitions&&ev.competitions[0];if(!c)return null;const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away');if(!H||!A)return null;
+ if(ko&&Math.abs(Date.parse(ev.date)-ko)>3*36e5)return null;const sh=tsim(d.h,H.team),sa=tsim(d.a,A.team);if(sh<.45||sa<.45)return null;
+ const st=ev.status||c.status||{},T=st.type||{},det=(T.shortDetail||T.detail||'')+'',hs=+H.score,as=+A.score,o={state:T.state,clock:st.displayClock||'',det,m:sh+sa};
+ if(T.state==='post'&&/postp|cancel|abandon|suspend/i.test(T.name||det)){o.sc={x:1};return o}
+ if(T.state==='pre')return o;
+ const per=x=>(x.linescores||[]).map(l=>+l.value);
+ if(d.sp==='hockey'){const ph=per(H),pa=per(A);const reg=ph.length>=3&&pa.length>=3?[ph[0]+ph[1]+ph[2],pa[0]+pa[1]+pa[2]]:(/OT|SO/.test(det)?null:[hs,as]);o.sc={s:reg,f:[hs,as]}}
+ else if(d.sp==='basket')o.sc={s:[hs,as]};
+ else{const et=/AET|ET|Pen|PK/i.test(det)&&T.state==='post';o.sc={s:et?null:[hs,as]};if(d.sp==='coupe'&&T.state==='post'){if(H.winner)o.sc.q='h';else if(A.winner)o.sc.q='a';else if(!et&&hs!==as)o.sc.q=hs>as?'h':'a'}}
+ o.txt=`${hs}-${as}`+(T.state==='in'&&o.clock?` · ${o.clock}`:'')+(T.state==='post'&&/AET|Pen|OT|SO/i.test(det)?` (${det})`:'');
+ if(T.state!=='post')delete o.sc;return o}
+function gradeBet(bet,d,sc){
+ if(!sc)return null;if(sc.x)return 'a';const H=d.h,A=d.a,side=n=>n===H?0:n===A?1:-1,S=sc.s,ok=b=>b==null?null:b?'g':'p';let r;
+ const W=(arr,i)=>arr&&i>=0?(arr[i]>arr[1-i]?'g':'p'):null;
+ if((r=bet.match(/^Qualification (.+)$/))){const i=side(r[1]);return i<0||!sc.q?null:ok((sc.q==='h'?0:1)===i)}
+ if((r=bet.match(/^Victoire (.+?) \(prol\. incl\.\)$/)))return W(sc.f||S,side(r[1]));
+ if((r=bet.match(/^Victoire (.+)$/)))return W(S,side(r[1]));
+ if((r=bet.match(/^(.+) ou nul(?: \(60 min\))?$/))){const i=side(r[1]);return i<0||!S?null:ok(S[i]>=S[1-i])}
+ if((r=bet.match(/^Nul ou (.+?)(?: \(60 min\))?$/))){const i=side(r[1]);return i<0||!S?null:ok(S[i]>=S[1-i])}
+ if(bet==='Pas de match nul')return S?ok(S[0]!==S[1]):null;
+ if(bet==='Les deux marquent')return S?ok(S[0]>0&&S[1]>0):null;
+ if(bet==='Pas les deux qui marquent')return S?ok(!(S[0]>0&&S[1]>0)):null;
+ if((r=bet.match(/^(Plus|Moins) de ([\d,]+) (buts?|points)$/))){if(!S)return null;const t=S[0]+S[1],L=+r[2].replace(',','.');return ok(r[1]==='Plus'?t>L:t<L)}
+ if((r=bet.match(/^(.+) \+([\d,]+) \(handicap\)$/))){const i=side(r[1]);return i<0||!S?null:ok(S[i]+ +r[2].replace(',','.')>S[1-i])}
+ if((r=bet.match(/^(.+) marque$/))){const i=side(r[1]);return i<0||!S?null:ok(S[i]>0)}
+ return null}
+const liveOf=d=>LIVE[d.h+'|'+d.a];
+const gm=(bet,d)=>{const L=liveOf(d),g=L&&L.sc?gradeBet(bet,d,L.sc):null;return g==='g'?' <span class="gm g" title="Gagné">✓</span>':g==='p'?' <span class="gm p" title="Perdu">✗</span>':''};
+async function liveFetch(force){
+ if(liveBusy||!window.fetch)return;const now=Date.now(),D=allDay(),need={};
+ D.forEach(d=>{const k=koOf(FIX.date,d.tm,d.sp),sl=espnSlug(d);if(!k||!sl)return;const L=liveOf(d);if(L&&L.state==='post'&&L.sc)return;if(now>=k-5*6e4&&now<=k+(DUR[d.sp]+240)*6e4)(need[sl]=need[sl]||[]).push(d)});
+ const sl=Object.keys(need);if(!sl.length)return;liveBusy=true;let changed=false;
+ const dt=FIX.date.replace(/-/g,'');
+ await Promise.all(sl.map(async u=>{try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${u}/scoreboard?dates=${dt}`,{cache:'no-store'});if(!r.ok)return;const J=await r.json();
+  need[u].forEach(d=>{const ko=koOf(FIX.date,d.tm,d.sp);let best=null;(J.events||[]).forEach(ev=>{const o=evScore(d,ev,ko);if(o&&(!best||o.m>best.m))best=o});if(best){const k=d.h+'|'+d.a,old=JSON.stringify(LIVE[k]||{});LIVE[k]=best;if(old!==JSON.stringify(best))changed=true}})}catch(e){}}));
+ liveBusy=false;liveLast=Date.now();
+ if(changed){const y=window.scrollY;renderDay();renderSafe();renderRes();try{window.scrollTo(0,y)}catch(e){}}
+}
 function renderList(D,el,date,live){
  let html='';
  ['foot','coupe','euro','basket','hockey','tennis','badminton'].forEach(sp=>{
@@ -732,10 +782,10 @@ function renderList(D,el,date,live){
    if(d.l.id!==cur){cur=d.l.id;html+=`<h3 class="lgh">${esc(d.l.c)} · ${esc(d.l.n)}</h3>`}
    const note=d.note?` <span class="small">(${esc(d.note)})</span>`:'';
    if(sp==='foot'){const r=d.r,t=r.top[0],[p1,p2]=picks(r,d.h,d.a);
-    html+=`<button type="button" class="fx" data-k="${k}"><span class="tm">${esc(d.tm||'—')}</span><span class="teams">${esc(d.h)} – ${esc(d.a)}${note}${st}</span><span class="sc">${t[0]}-${t[1]}</span><span class="mini">${chip('1',r.p1)}${chip('N',r.px)}${chip('2',r.p2)}${chip(p1[0],p1[1],1)}${chip(p2[0],p2[1],1)}</span></button>`;}
+    html+=`<button type="button" class="fx" data-k="${k}"><span class="tm">${esc(d.tm||'—')}</span><span class="teams">${esc(d.h)} – ${esc(d.a)}${note}${st}</span><span class="sc">${t[0]}-${t[1]}</span><span class="mini">${chip('1',r.p1)}${chip('N',r.px)}${chip('2',r.p2)}${chip(p1[0],p1[1],1)}${live?gm(p1[0],d):''}${chip(p2[0],p2[1],1)}${live?gm(p2[0],d):''}</span></button>`;}
    else{const r=d.r,[p1,p2]=opicks(r,d.h,d.a),rk=sp==='tennis'||sp==='badminton',sc=sp==='basket'?Math.round(r.ph)+'-'+Math.round(r.pa):rk?rtop(r)[0]:r.top[0][0]+'-'+r.top[0][1];
     const ch=sp==='basket'||rk?chip('1',r.p1)+chip('2',r.p2):chip('1',r.p1)+chip('N',r.px)+chip('2',r.p2);
-    html+=`<details class="fxd"><summary class="fx"><span class="tm">${esc(d.tm||'—')}</span><span class="teams">${esc(d.h)} – ${esc(d.a)}${note}${st}</span><span class="sc">${sc}</span><span class="mini">${ch}${chip(p1[0],p1[1],1)}${chip(p2[0],p2[1],1)}</span></summary><div class="grid" style="margin:4px 0 16px">${omarkets(r,d.h,d.a)}</div></details>`;}
+    html+=`<details class="fxd"><summary class="fx"><span class="tm">${esc(d.tm||'—')}</span><span class="teams">${esc(d.h)} – ${esc(d.a)}${note}${st}</span><span class="sc">${sc}</span><span class="mini">${ch}${chip(p1[0],p1[1],1)}${live?gm(p1[0],d):''}${chip(p2[0],p2[1],1)}${live?gm(p2[0],d):''}</span></summary><div class="grid" style="margin:4px 0 16px">${omarkets(r,d.h,d.a)}</div></details>`;}
   });
  });
  el.innerHTML=html;
@@ -754,7 +804,7 @@ function renderSafe(){
   const S=D.filter(d=>d.sp===sp).map(d=>{const c=sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=0.70).sort((a,b)=>b.p-a.p).slice(0,10);
   html+=`<h2 style="margin-top:28px">${SPN[sp]} <span class="small">· ${S.length} proposition${S.length>1?'s':''}</span></h2>`;
   if(!S.length){html+=D.some(d=>d.sp===sp)?'<div class="card">Aucun pari au-dessus de 70 % aujourd\'hui pour ce sport.</div>':'<div class="card">Pas de match au programme aujourd\'hui.</div>';return}
-  html+=S.map((x,k)=>`<div class="safe"><span class="n">${k+1}</span><span><span class="bet">${esc(x.bet)}</span><br><span class="small">${esc(x.d.h)} – ${esc(x.d.a)} · ${esc(x.d.l.n)}${x.d.tm?' · '+esc(x.d.tm):''}</span>${stSpan(FIX.date,x.d)}</span><span class="pr">${Math.round(x.p*100)} %</span><span class="sub">Cote juste ${fo(x.p)} : jouable seulement si le bookmaker propose plus.</span></div>`).join('');
+  html+=S.map((x,k)=>`<div class="safe"><span class="n">${k+1}</span><span><span class="bet">${esc(x.bet)}</span><br><span class="small">${esc(x.d.h)} – ${esc(x.d.a)} · ${esc(x.d.l.n)}${x.d.tm?' · '+esc(x.d.tm):''}</span>${stSpan(FIX.date,x.d)}${gm(x.bet,x.d).replace('✓','✓ Gagné').replace('✗','✗ Perdu')}</span><span class="pr">${Math.round(x.p*100)} %</span><span class="sub">Cote juste ${fo(x.p)} : jouable seulement si le bookmaker propose plus.</span></div>`).join('');
   const comb=S.reduce((s,x)=>s*x.p,1);
   html+=`<p class="small" style="margin:6px 0 0">Si vous combiniez ces ${S.length} paris : ${pc(comb)} de chances qu'ils passent tous (cote juste ${fo(comb)}).</p>`;
  });
@@ -909,9 +959,22 @@ function renderCal(){
  if(calD.length)renderList(calD,$('calList'),calSel,false);else $('calList').innerHTML='<div class="card">Pas de match connu ce jour-là dans nos compétitions.</div>';
  renderCalBest();renderPlan();
 }
+
+function renderToday(){
+ const el=$('resToday');if(!el)return;const D=allDay(),done=D.filter(d=>{const L=liveOf(d);return L&&(L.state==='in'||L.state==='post')});
+ if(!done.length){el.innerHTML='';return}
+ const safe=new Set();['foot','coupe','euro','basket','hockey','tennis','badminton'].forEach(sp=>{D.filter(d=>d.sp===sp&&!/confirmer/.test(d.note||'')).map(d=>{const c=sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=0.70).sort((a,b)=>b.p-a.p).slice(0,10).forEach(x=>safe.add(x.d.h+'|'+x.d.a+'|'+x.bet))});
+ let n=0,g=0,on=0,og=0;const lab=r=>r==='g'?'✓ Gagné':r==='p'?'✗ Perdu':r==='a'?'Annulé':'En attente';
+ const rows=done.map(d=>{const L=liveOf(d),pk=(d.sp==='foot'?picks(d.r,d.h,d.a):opicks(d.r,d.h,d.a)).filter(b=>b[1]!=null).map(b=>({bet:b[0]}));
+  const c=d.sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);if(safe.has(d.h+'|'+d.a+'|'+c[0])){const e=pk.find(b=>b.bet===c[0]);if(e)e.oijm=1;else pk.push({bet:c[0],oijm:1})}
+  pk.forEach(b=>{b.res=L.state==='post'?gradeBet(b.bet,d,L.sc):null;if(b.res==='g'||b.res==='p'){n++;if(b.oijm)on++;if(b.res==='g'){g++;if(b.oijm)og++}}});
+  return `<div class="rrow"><span class="small">${esc(d.tm||'')}</span><span><b>${esc(d.h)} – ${esc(d.a)}</b><br><span class="small">${esc(d.l.n)}</span>${L.state==='in'?' <span class="st live">● En cours</span>':''}</span><span class="fs">${esc(L.txt)}</span><div class="bets">${pk.map(b=>`<span class="rs ${b.res||''}${b.oijm?' oijm':''}">${esc(b.bet)}${b.oijm?' · BY OIJM':''} <b>${L.state==='in'?'En cours':lab(b.res)}</b></span>`).join('')}</div></div>`}).join('');
+ el.innerHTML=`<h2>Aujourd'hui, en direct <span class="small">· ${g}/${n} gagnés${on?` · BY OIJM ${og}/${on}`:''}</span></h2><div class="card">${rows}</div><p class="small note">Scores en direct pour le football (championnats et coupes d'Europe, une partie des coupes nationales), la NBA et la NHL. « En attente » : le pari se décide sur un score que nous n'avons pas encore (par exemple après une prolongation) ; il sera noté demain matin. Les autres compétitions sont notées chaque matin.</p><h2 style="margin-top:26px">Hier</h2>`;
+}
 /* ===== Résultats ===== */
 function renderRes(){
- if(!PREV||!PREV.items||!PREV.items.length){$('resMeta').textContent='Les résultats de la veille sont ajoutés chaque matin.';$('resSum').innerHTML='<div class="card">Les résultats des matchs d\'aujourd\'hui apparaîtront ici demain matin, avec « Gagné » ou « Perdu » à côté de chacun de nos paris.</div>';$('resList').innerHTML='';return}
+ renderToday();
+ if(!PREV||!PREV.items||!PREV.items.length){$('resMeta').textContent='Les résultats de la veille sont ajoutés chaque matin.';$('resSum').innerHTML='<div class="card">Dès qu\'un match se termine, « Gagné » ou « Perdu » s\'affiche ici à côté de chacun de nos paris (football, NBA et NHL en direct ; les autres compétitions sont notées le lendemain matin).</div>';$('resList').innerHTML='';return}
  const all=PREV.items.flatMap(m=>m.bets),done=all.filter(b=>b.res==='g'||b.res==='p'),won=done.filter(b=>b.res==='g'),oj=done.filter(b=>b.oijm),ojw=oj.filter(b=>b.res==='g');
  $('resMeta').textContent=`Matchs du ${PREV.label} · scores finaux`;
  const pct2=(a,b)=>b?Math.round(a/b*100)+' %':'—';
@@ -935,7 +998,8 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 window.__api={LG,SPD,FIX,allDay,safeCands,osafe,picks,opicks,compute,ocompute,ASOF};
-pickDefault();all();renderDay();renderSafe();renderRes();route();if(!/jsdom/i.test(navigator.userAgent))setInterval(tickSt,60000);
+window.__liveFetch=liveFetch;
+pickDefault();all();renderDay();renderSafe();renderRes();route();if(!/jsdom/i.test(navigator.userAgent)){setInterval(tickSt,60000);liveFetch();setInterval(liveFetch,90000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-liveLast>30000)liveFetch()})}
 }
 </script>
 <script>
