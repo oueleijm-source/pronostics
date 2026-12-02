@@ -1,0 +1,100 @@
+// Prono OIJM — outil Premium (aucun secret dans ce fichier).
+// Le registre privé (codes, historique, dernier contenu) est un fichier JSON PRIVÉ, jamais publié sur GitHub.
+//   node tools/premium.mjs auto     <index.html> <secret.json> <payload.json>   contenu calculé du jour (+ ticket ajouté au bilan)
+//   node tools/premium.mjs seal     <index.html> <secret.json> [payload.json]   chiffre le contenu pour les codes actifs
+//   node tools/premium.mjs newcode  <secret.json> <jour|semaine|mois> [nom]     crée un code (puis lancer seal)
+//   node tools/premium.mjs revoke   <secret.json> <CODE>                        désactive un code (puis lancer seal)
+//   node tools/premium.mjs list     <secret.json>                               liste les codes
+import fs from 'node:fs';
+const { subtle } = globalThis.crypto;
+const IT = 150000;
+const DAYS = { jour: 1, semaine: 7, mois: 30 };
+const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const b64 = u => Buffer.from(u).toString('base64');
+const enc = s => new TextEncoder().encode(s);
+const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const rnd = n => globalThis.crypto.getRandomValues(new Uint8Array(n));
+const readJ = (p, d) => fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : d;
+const writeJ = (p, o) => fs.writeFileSync(p, JSON.stringify(o, null, 1));
+const blank = () => ({ codes: [], hist: [], last: null });
+
+async function idOf(code) { const h = new Uint8Array(await subtle.digest('SHA-256', enc('oijm:' + norm(code)))); return [...h].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 4); }
+function newCode() { const r = rnd(12); let s = ''; for (const x of r) s += ALPH[x % ALPH.length]; return `OIJM-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`; }
+
+async function seal(indexPath, secretPath, payloadPath) {
+  const sec = readJ(secretPath, blank());
+  const payload = payloadPath ? readJ(payloadPath) : sec.last;
+  if (!payload) throw new Error('Aucun contenu à chiffrer (lancez auto d\'abord).');
+  sec.last = payload;
+  const K = rnd(32), iv = rnd(12);
+  const key = await subtle.importKey('raw', K, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, enc(JSON.stringify(payload))));
+  const now = Date.now(), keys = [];
+  for (const c of sec.codes) {
+    if (c.revoked || new Date(c.exp).getTime() <= now) continue;
+    const s = rnd(16), kiv = rnd(12);
+    const base = await subtle.importKey('raw', enc(norm(c.code)), 'PBKDF2', false, ['deriveKey']);
+    const kek = await subtle.deriveKey({ name: 'PBKDF2', salt: s, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    const w = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: kiv }, kek, K));
+    keys.push({ id: await idOf(c.code), s: b64(s), iv: b64(kiv), ct: b64(w), exp: c.exp, plan: c.plan });
+  }
+  keys.sort(() => Math.random() - .5);
+  const prem = { v: 1, it: IT, iv: b64(iv), ct: b64(ct), keys };
+  let html = fs.readFileSync(indexPath, 'utf8');
+  const re = /const PREM=[^\n]*;\n/;
+  if (!re.test(html)) throw new Error('Ligne const PREM introuvable dans ' + indexPath);
+  html = html.replace(re, 'const PREM=' + JSON.stringify(prem) + ';\n');
+  fs.writeFileSync(indexPath, html);
+  writeJ(secretPath, sec);
+  console.log(`Scellé : ${keys.length} code(s) actif(s), contenu du ${payload.date}.`);
+}
+
+async function auto(indexPath, secretPath, outPath) {
+  const { JSDOM } = await import('jsdom');
+  const dom = new JSDOM(fs.readFileSync(indexPath, 'utf8'), { runScripts: 'dangerously', url: 'https://x.test/', beforeParse(w) { w.scrollTo = () => {}; } });
+  await new Promise(r => setTimeout(r, 400));
+  const A = dom.window.__api;
+  if (!A) throw new Error('window.__api absent');
+  const D = A.allDay().filter(d => !/confirmer/.test(d.note || ''));
+  const comp = d => d.l.n;
+  // Ticket : meilleurs paris entre 62 et 85 %, un par match
+  const cands = D.map(d => {
+    const list = (d.sp === 'foot' || d.sp === 'euro') ? [A.safeCands(d.r, d.h, d.a)] : [A.osafe(d.r, d.h, d.a)];
+    const c = list[0]; return { sp: d.sp, comp: comp(d), tm: d.tm, h: d.h, a: d.a, bet: c[0], p: c[1] };
+  }).filter(c => c.p >= 0.62 && c.p <= 0.85 && !/ marque$/.test(c.bet)).sort((x, y) => y.p - x.p);
+  let sel = cands.slice(0, 3); let p = sel.reduce((s, x) => s * x.p, 1);
+  if (p < 0.40) { sel = cands.slice(0, 2); p = sel.reduce((s, x) => s * x.p, 1); }
+  const ticket = sel.length >= 2 ? { sel, p } : { sel: [], p: 0 };
+  // Grandes affiches : matchs de foot / coupes d'Europe les plus équilibrés
+  const big = D.filter(d => d.sp === 'foot' || d.sp === 'euro').sort((x, y) => Math.abs(x.r.p1 - x.r.p2) - Math.abs(y.r.p1 - y.r.p2)).slice(0, 3);
+  const an = big.map(d => {
+    const r = d.r, pk = A.picks(r, d.h, d.a);
+    return { h: d.h, a: d.a, comp: comp(d), tm: d.tm, xg: (r.lh.toFixed(2) + ' – ' + r.la.toFixed(2)).replace(/\./g, ','),
+      scores: r.top.slice(0, 3).map(t => [t[0], t[1], +t[2].toFixed(4)]), pick: pk[0][0] + ' (' + Math.round(pk[0][1] * 100) + ' %)',
+      forme: '', h2h: '', abs: '', but: [],
+      txt: `Selon le modèle : victoire ${d.h} ${Math.round(r.p1 * 100)} %, nul ${Math.round(r.px * 100)} %, victoire ${d.a} ${Math.round(r.p2 * 100)} %. Les deux équipes marquent : ${Math.round(r.btts * 100)} %. Plus de 2,5 buts : ${Math.round(r.ov[2][1] * 100)} %.` };
+  });
+  const sec = readJ(secretPath, blank());
+  const F = A.FIX;
+  if (ticket.sel.length && !sec.hist.some(x => x.d === F.label)) sec.hist.push({ d: F.label, date: F.date, sel: ticket.sel.map(s => ({ bet: s.bet, h: s.h, a: s.a, comp: s.comp })), p: +ticket.p.toFixed(4), odd: null, res: null });
+  const payload = { date: F.date, label: F.label, ticket, vb: [], vbNote: '', an,
+    bilan: { since: '2 décembre 2026', hist: sec.hist.slice(-60), note: '' } };
+  writeJ(secretPath, sec); writeJ(outPath, payload);
+  console.log(`Contenu ${F.date} : ticket ${ticket.sel.length} sélection(s) (${(ticket.p * 100).toFixed(1)} %), ${an.length} analyse(s).`);
+}
+
+const [cmd, ...a] = process.argv.slice(2);
+if (cmd === 'seal') await seal(a[0], a[1], a[2]);
+else if (cmd === 'auto') await auto(a[0], a[1], a[2]);
+else if (cmd === 'newcode') {
+  const sec = readJ(a[0], blank()), plan = a[1]; if (!DAYS[plan]) throw new Error('Formule : jour, semaine ou mois');
+  const code = newCode(), now = new Date();
+  sec.codes.push({ code, plan, name: a.slice(2).join(' ') || '', created: now.toISOString(), exp: new Date(now.getTime() + DAYS[plan] * 864e5).toISOString() });
+  writeJ(a[0], sec); console.log(code);
+} else if (cmd === 'revoke') {
+  const sec = readJ(a[0], blank()); const c = sec.codes.find(x => norm(x.code) === norm(a[1])); if (!c) throw new Error('Code inconnu');
+  c.revoked = true; writeJ(a[0], sec); console.log('Révoqué : ' + c.code);
+} else if (cmd === 'list') {
+  const sec = readJ(a[0], blank()), now = Date.now();
+  for (const c of sec.codes) console.log([c.code, c.plan, c.name, c.revoked ? 'RÉVOQUÉ' : new Date(c.exp) > now ? 'actif' : 'expiré', c.exp].join(' | '));
+} else console.log('Commandes : auto, seal, newcode, revoke, list');

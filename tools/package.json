@@ -1,0 +1,1 @@
+{ "name": "prono-oijm-tools", "private": true, "type": "module", "dependencies": { "jsdom": "^24.0.0" } }
