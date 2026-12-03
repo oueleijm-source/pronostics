@@ -1,7 +1,7 @@
 // Pronostics — service worker
 // Page : réseau d'abord (pour recevoir les données du matin), sinon la dernière version en cache.
 // Icônes et polices : cache d'abord.
-const CACHE = 'pronostics-v13';
+const CACHE = 'pronostics-v14';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon-48.png'];
 
 self.addEventListener('install', e => {
