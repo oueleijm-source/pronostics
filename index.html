@@ -122,6 +122,7 @@ details.fxd>summary{list-style:none}details.fxd>summary::-webkit-details-marker{
 .stat b{display:block;font-family:"Barlow Condensed";font-size:30px;color:var(--acc)}
 .res-g{color:var(--pos);font-weight:700}.res-p{color:var(--neg);font-weight:700}.res-a{color:var(--mut)}
 .psec{margin-top:30px}
+#updBar{position:fixed;left:10px;right:10px;bottom:76px;z-index:99;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#f5c542;color:#111;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}#updBar button{border:0;border-radius:8px;padding:8px 12px;background:#111;color:#f5c542;font-weight:700}
 .cupi{margin:4px 0 12px}.ci{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
 .lgrow2{display:flex;align-items:center;justify-content:space-between;gap:10px}.stdb{background:transparent;border:1px solid var(--line);color:var(--acc);min-height:36px;padding:4px 12px;font-size:14px;border-radius:999px;white-space:nowrap}
 .sheet{position:fixed;inset:0;background:rgba(3,8,18,.72);z-index:50;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}.sheetin{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:min(760px,100%);max-height:88vh;overflow:auto;padding:16px 16px 28px}
@@ -1117,6 +1118,12 @@ pickDefault();all();renderDay();renderSafe();renderRes();route();if(!/jsdom/i.te
 }
 </script>
 <script>
+
+/* ===== Avis de mise à jour ===== */
+{let base=null;const ver=async()=>{try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/pronostics-v\d+/);return m&&m[0]}catch(e){return null}};
+ const show=()=>{if(document.getElementById('updBar'))return;const b=document.createElement('div');b.id='updBar';b.innerHTML='<span>🔄 Nouvelle version de l\'application disponible</span><button>Mettre à jour</button>';b.querySelector('button').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()};document.body.appendChild(b)};
+ const chk=async()=>{const v=await ver();if(!v)return;if(!base)base=v;else if(v!==base)show()};
+ if(location.protocol==='https:'&&!/claude/.test(location.hostname)&&!/jsdom/.test(navigator.userAgent)){chk();setInterval(chk,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}}
 {if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}}
 </script>
 </body>
