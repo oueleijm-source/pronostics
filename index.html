@@ -122,6 +122,7 @@ details.fxd>summary{list-style:none}details.fxd>summary::-webkit-details-marker{
 .stat b{display:block;font-family:"Barlow Condensed";font-size:30px;color:var(--acc)}
 .res-g{color:var(--pos);font-weight:700}.res-p{color:var(--neg);font-weight:700}.res-a{color:var(--mut)}
 .psec{margin-top:30px}
+.offer{border-color:#f5c542;background:linear-gradient(160deg,#2a2208,#111a2c);margin-bottom:18px}.offer .plan.best{border-color:#f5c542;box-shadow:0 0 0 1px #f5c542 inset}.offer s{opacity:.7}
 .lock{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-color:#1d4d3b;background:linear-gradient(160deg,#0f2a22,#111a2c)}.lock .lk{font-size:22px}.lock>span:nth-child(2){flex:1 1 220px}.lkb{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.lkb .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;background:var(--acc);color:#03140b;font-weight:700;text-decoration:none}.lock.sm{margin:4px 0 16px}
 body.free #v-match>*:not(#matchLock){display:none}body:not(.free) #matchLock{display:none}.vit{border:1px solid var(--acc);border-radius:16px;padding:6px 14px;margin-bottom:16px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}.seg button{flex:1;min-height:44px;background:transparent;color:var(--ink);border:0;border-radius:9px;font-weight:600}.seg button[aria-pressed=true]{background:var(--acc);color:#03140b}.seg button.risk{color:#ffb35c}.seg button.risk[aria-pressed=true]{background:#ff9f2e;color:#1a0d00}.seg button{font-size:15px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15}.seg button small{font-size:11px;font-weight:500;opacity:.8}body.free .seg button[data-z="75"]::after,body.free .seg button[data-z="61"]::after{content:'🔒';font-size:11px;margin-top:1px}
@@ -204,7 +205,7 @@ table{font-size:13px}}
  <h1>BY OIJM Premium</h1>
  <div class="small" id="premMeta">Le ticket du jour, les value bets, les analyses des grandes affiches et le bilan de nos pronostics.</div>
 </div></section>
-<section class="band" id="premLocked"><div class="wrap">
+<section class="band" id="premLocked"><div class="wrap"><div id="trialOffer"></div>
  <h2>Ce que vous débloquez</h2>
  <div class="grid feats">
   <div class="card"><h3>BY OIJM complet</h3><p class="small">Toutes les listes Béton (90 % et plus), Solide (75 – 89 %) et Équilibre (61 – 74 %), dans tous les sports, chaque jour.</p></div>
@@ -911,11 +912,19 @@ function renderPlans(){
   $('waLink').scrollIntoView({behavior:'smooth',block:'center'})};
 }
 const resLab=r=>r==='g'?'<span class="res-g">Gagné</span>':r==='p'?'<span class="res-p">Perdu</span>':r==='a'?'<span class="res-a">Annulé</span>':'<span class="small">En attente</span>';
+const OFFER=[{id:'semaine',n:'Semaine',p:4500,old:5100,days:'7 jours'},{id:'mois',n:'Mois',p:13500,old:15100,days:'30 jours'}];
+function offerCard(until,code){
+ code=String(code||'').replace(/^(.{4})(.{4})(.{4})(.{4})$/,'$1-$2-$3-$4');
+ const left=Math.max(0,until-Date.now()),hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
+ const msg=o=>`Bonjour, je profite de l'offre essai Prono OIJM Premium : formule ${o.n} à ${fcfa(o.p)} au lieu de ${fcfa(o.old)}.${code?' Mon code d\'essai : '+code+'.':''} J'ai payé par Wave / Orange Money au 07 57 51 05 59. Voici ma preuve de paiement :`;
+ return `<div class="card offer"><div class="crown" style="margin-bottom:8px">OFFRE ESSAI</div><h3 style="margin:0 0 6px">Abonnez-vous maintenant, à prix réduit</h3><p class="small" style="margin:0 0 12px">Offre réservée aux clients en essai, encore valable <b>${hh} h ${String(mm).padStart(2,'0')} min</b>.</p><div class="plans" style="margin-bottom:10px">${OFFER.map(o=>`<div class="plan best"><span class="pn">${o.n} · ${o.days}</span><span class="pp">${fcfa(o.p).replace(' F','')} <small>FCFA</small></span><span class="pd"><s>${fcfa(o.old)}</s> · vous économisez ${fcfa(o.old-o.p)}</span><a class="wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg(o))}" rel="noopener">Payer et envoyer ma preuve</a></div>`).join('')}</div><p class="small" style="margin:0">Paiement par Wave ou Orange Money au <b>07 57 51 05 59</b>, puis envoi de la capture sur WhatsApp. La formule Jour reste à 1 100 F.</p></div>`;
+}
 function renderPrem(o){
  if(!PRO){PRO=true;setTimeout(refreshPro,0)}
+ let offerTop='';if(o.plan==='essai'){let c='';try{c=localStorage.getItem(PKEY)||''}catch(e){};offerTop=offerCard(new Date(o.exp).getTime(),c)}
  const d=o.data,exp=new Date(o.exp),pl=o.plan==='essai'?{n:'Essai gratuit'}:o.plan==='permanent'?{n:'Accès permanent'}:PLANS.find(p=>p.id===o.plan);
  $('premMeta').innerHTML=`Formule ${esc(pl?pl.n:o.plan)}${o.plan==='permanent'?'':` · valable jusqu'au ${esc(exp.toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}))} GMT`} · contenu du ${esc(d.label||d.date)}`;
- let h='';
+ let h=offerTop;
  // ticket
  h+='<h2>Ticket du jour</h2>';
  if(d.ticket&&d.ticket.sel&&d.ticket.sel.length){
@@ -955,19 +964,19 @@ async function tryCode(code,silent){
   if(!(window.crypto&&crypto.subtle))throw new Error('nocrypto');
   const o=await premOpen(code);
   if(new Date(o.exp)<new Date()){try{localStorage.removeItem(PKEY)}catch(e){};throw new Error('exp')}
-  try{localStorage.setItem(PKEY,normCode(code));localStorage.setItem(PKEY+'.plan',o.plan)}catch(e){}
+  try{localStorage.setItem(PKEY,normCode(code));localStorage.setItem(PKEY+'.plan',o.plan);localStorage.setItem(PKEY+'.exp',o.exp)}catch(e){}
   if(o.plan==='essai')$('trialBox').hidden=true;
   renderPrem(o);return true;
  }catch(err){
   if(!silent){m.className='small ko';m.textContent=err.message==='exp'?'Ce code a expiré. Renouvelez votre formule pour continuer.':err.message==='nocrypto'?'Votre navigateur ne permet pas de vérifier le code. Mettez-le à jour.':'Code invalide ou expiré. Vérifiez la saisie ou contactez-nous sur WhatsApp au 07 57 51 05 59.'}
-  else{if(PRO){PRO=false;refreshPro()}let wasTrial=false;try{wasTrial=localStorage.getItem(PKEY+'.plan')==='essai';localStorage.removeItem(PKEY);localStorage.removeItem(PKEY+'.plan')}catch(e){};if(wasTrial){$('trialBox').hidden=true;$('premMeta').textContent='Votre essai gratuit de 2 jours est terminé. Pour continuer à recevoir le ticket du jour, les analyses et le bilan, choisissez une formule ci-dessous.'}else $('premMeta').textContent='Votre code a expiré ou n\'est plus valide. Renouvelez votre formule ci-dessous.'}
+  else{if(PRO){PRO=false;refreshPro()}let wasTrial=false,texp=0,tcode='';try{wasTrial=localStorage.getItem(PKEY+'.plan')==='essai';texp=Date.parse(localStorage.getItem(PKEY+'.exp')||'')||0;tcode=localStorage.getItem(PKEY)||'';localStorage.removeItem(PKEY)}catch(e){};if(wasTrial){$('trialBox').hidden=true;if(texp&&Date.now()<texp+864e5)$('trialOffer').innerHTML=offerCard(texp+864e5,tcode);$('premMeta').textContent='Votre essai gratuit de 2 jours est terminé. Pour continuer à recevoir le ticket du jour, les analyses et le bilan, choisissez une formule ci-dessous.'}else $('premMeta').textContent='Votre code a expiré ou n\'est plus valide. Renouvelez votre formule ci-dessous.'}
   return false;
  }
 }
 renderPlans();
 $('trialLink').href=`https://wa.me/${WA}?text=${encodeURIComponent("Bonjour, je souhaite l'essai gratuit de 2 jours de Prono OIJM Premium.")}`;
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();tryCode($('codeIn').value,false)});
-{let saved=null;try{saved=localStorage.getItem(PKEY)}catch(e){};if(saved)tryCode(saved,true)}
+{let saved=null;try{saved=localStorage.getItem(PKEY)}catch(e){};if(saved)tryCode(saved,true);else{try{const pl=localStorage.getItem(PKEY+'.plan'),ex=Date.parse(localStorage.getItem(PKEY+'.exp')||'')||0;if(pl==='essai'&&ex&&Date.now()<ex+864e5){$('trialBox').hidden=true;$('trialOffer').innerHTML=offerCard(ex+864e5,'');$('premMeta').textContent='Votre essai gratuit de 2 jours est terminé. Profitez encore de l\'offre réservée aux clients en essai.'}}catch(e){}}}
 
 
 
