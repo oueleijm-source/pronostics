@@ -56,7 +56,7 @@ async function snapshot(indexPath, out) {
   const zone = new Map();
   for (const sp of ['foot', 'coupe', 'euro', 'basket', 'hockey', 'tennis', 'badminton']) {
     const Z = A.zoneLists(D.filter(d => !/confirmer/.test(d.note || '')), sp);
-    [...Z.S90.map(x => [x, 1]), ...Z.S75.map(x => [x, 2])].forEach(([x, z]) => { const k = x.d.h + '|' + x.d.a; zone.set(k, [...(zone.get(k) || []), [x.bet, x.p, z]]); });
+    [...Z.S90.map(x => [x, 1]), ...Z.S75.map(x => [x, 2]), ...(Z.S50 || []).map(x => [x, 3])].forEach(([x, z]) => { const k = x.d.h + '|' + x.d.a; zone.set(k, [...(zone.get(k) || []), [x.bet, x.p, z]]); });
   }
   const items = D.map(d => {
     const pk = d.sp === 'foot' ? A.picks(d.r, d.h, d.a) : A.opicks(d.r, d.h, d.a);
@@ -66,7 +66,7 @@ async function snapshot(indexPath, out) {
   });
   fs.writeFileSync(out, JSON.stringify({ date: F.date, label: F.label, items }, null, 1));
   dom.window.close();
-  console.log(`Snapshot ${F.date} : ${items.length} matchs, ${items.reduce((s, i) => s + i.bets.length, 0)} paris (${[...zone.values()].flat().filter(z => z[2] === 1).length} zone 90, ${[...zone.values()].flat().filter(z => z[2] === 2).length} zone 75-89).`);
+  console.log(`Snapshot ${F.date} : ${items.length} matchs, ${items.reduce((s, i) => s + i.bets.length, 0)} paris (${[...zone.values()].flat().filter(z => z[2] === 1).length} zone 90, ${[...zone.values()].flat().filter(z => z[2] === 2).length} zone 75-89, ${[...zone.values()].flat().filter(z => z[2] === 3).length} zone risque).`);
 }
 function gradeAll(snapPath, scoresPath, indexPath) {
   const S = readJ(snapPath), SC = readJ(scoresPath);
