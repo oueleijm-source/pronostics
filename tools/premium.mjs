@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 const { subtle } = globalThis.crypto;
 const IT = 150000;
-const DAYS = { essai: 2, jour: 1, semaine: 7, mois: 30 };
+const DAYS = { essai: 2, jour: 1, semaine: 7, mois: 30, permanent: 36500 };
 const tel = s => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-10) : ''; };
 const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const b64 = u => Buffer.from(u).toString('base64');
