@@ -63,7 +63,7 @@ async function auto(indexPath, secretPath, outPath) {
   const cands = D.map(d => {
     const list = (d.sp === 'foot' || d.sp === 'euro') ? [A.safeCands(d.r, d.h, d.a)] : [A.osafe(d.r, d.h, d.a)];
     const c = list[0]; return { sp: d.sp, comp: comp(d), tm: d.tm, h: d.h, a: d.a, bet: c[0], p: c[1] };
-  }).filter(c => c.p >= 0.62 && c.p <= 0.85 && !/ marque$/.test(c.bet)).sort((x, y) => y.p - x.p);
+  }).filter(c => c.p >= 0.90).sort((x, y) => y.p - x.p);
   let sel = cands.slice(0, 3); let p = sel.reduce((s, x) => s * x.p, 1);
   if (p < 0.40) { sel = cands.slice(0, 2); p = sel.reduce((s, x) => s * x.p, 1); }
   const ticket = sel.length >= 2 ? { sel, p } : { sel: [], p: 0 };

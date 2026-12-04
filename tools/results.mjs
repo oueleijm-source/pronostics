@@ -56,7 +56,7 @@ async function snapshot(indexPath, out) {
   const safe = new Set();
   for (const sp of ['foot', 'coupe', 'euro', 'basket', 'hockey', 'tennis', 'badminton']) {
     D.filter(d => d.sp === sp && !/confirmer/.test(d.note || '')).map(d => { const c = sp === 'foot' ? A.safeCands(d.r, d.h, d.a) : A.osafe(d.r, d.h, d.a); return { k: d.h + '|' + d.a, bet: c[0], p: c[1] }; })
-      .filter(x => x.p >= 0.70).sort((a, b) => b.p - a.p).slice(0, 10).forEach(x => safe.add(x.k + '|' + x.bet));
+      .filter(x => x.p >= 0.90).sort((a, b) => b.p - a.p).slice(0, 10).forEach(x => safe.add(x.k + '|' + x.bet));
   }
   const items = D.map(d => {
     const pk = d.sp === 'foot' ? A.picks(d.r, d.h, d.a) : A.opicks(d.r, d.h, d.a);

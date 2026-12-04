@@ -171,7 +171,7 @@ table{font-size:13px}}
 <div class="view" id="v-surs" hidden>
 <section class="band dayhead"><div class="wrap"><h1>BY OIJM · sélection du jour</h1><div class="small" id="safeMeta"></div></div></section>
 <section class="band"><div class="wrap">
- <p class="warn">Il n'existe pas de pari sans risque. Voici, pour chaque sport, les 10 paris (au maximum) que le modèle juge les plus probables parmi les matchs du jour, un seul par match, entre 70 et 90 % (au-delà, la cote est trop basse pour valoir le coup), hors matchs à la date non confirmée. Plus un pari est probable, plus sa cote est basse : ne le jouez que si la cote du bookmaker dépasse la cote juste.</p>
+ <p class="warn">Il n'existe pas de pari sans risque. BY OIJM ne retient que les paris que le modèle estime à <b>90 % ou plus</b> : au maximum 10 par sport, un seul par match, hors matchs à l'heure non confirmée. Ce sont des paris à petite cote (souvent 1,05 à 1,12) : ils passent très souvent, mais rapportent peu, et un seul échec annule le gain de plusieurs réussites. Les jours sans pari assez sûr, la rubrique reste vide.</p>
  <div id="safeList" style="margin-top:16px"></div>
  <div class="card" id="safeCombo" style="margin-top:16px"></div>
 </div></section>
@@ -510,12 +510,13 @@ function picks(r,Hn,An){
  const g=[['Plus de 2,5 buts',r.ov[2][1]],['Moins de 2,5 buts',1-r.ov[2][1]],['Les deux marquent',r.btts],['Pas les deux qui marquent',1-r.btts]].sort((a,b)=>b[1]-a[1])[0];
  return [res,g];
 }
-function safeCands(r,Hn,An){return [
+const SMIN=0.90,SMAX=0.985;
+const pick90=c=>c.filter(x=>x[1]>=SMIN&&x[1]<=SMAX).sort((x,y)=>x[1]-y[1])[0]||['—',0];
+function safeCands(r,Hn,An){return pick90([
  ['Victoire '+Hn,r.p1],['Victoire '+An,r.p2],
  [Hn+' ou nul',r.p1+r.px],['Nul ou '+An,r.px+r.p2],['Pas de match nul',r.p1+r.p2],
- ['Plus de 1,5 but',r.ov[1][1]],['Moins de 3,5 buts',1-r.ov[3][1]],
- [Hn+' marque',r.hO[0][1]],[An+' marque',r.aO[0][1]]
-].sort((a,b)=>b[1]-a[1]).filter(c=>c[1]<=0.9)[0]||['—',0]}
+ ['Plus de 0,5 but',r.ov[0][1]],['Plus de 1,5 but',r.ov[1][1]],['Moins de 3,5 buts',1-r.ov[3][1]],['Moins de 4,5 buts',1-r.ov[4][1]]
+])}
 function dayData(F){
  return (F||FIX).m.map(([lg,tm,h,a,note])=>{const li2=LG.findIndex(l=>l.id===lg);if(li2<0)return null;const l=LG[li2],hx=idx(l,h),ax=idx(l,a);if(hx<0||ax<0)return null;
   return {li:li2,l,hx,ax,tm,h,a,note,r:compute(l,hx,ax)}}).filter(Boolean);
@@ -664,8 +665,8 @@ function rpicks(r,Hn,An){const U=RU(r);const w=r.p1>=r.p2?['Victoire '+Hn,r.p1]:
  if(r.sp==='tennis'&&r.bo===5){const t=r.tl[2];return [w,t[1]>=.5?['Plus de '+fr(t[0])+' jeux',t[1]]:['Moins de '+fr(t[0])+' jeux',1-t[1]]]}
  return [w,r.deci>=.5?['En 3 '+U.ss,r.deci]:['En 2 '+U.ss,1-r.deci]]}
 function rsafe(r,Hn,An){const U=RU(r),D=r.fav===1?An:Hn,h=r.hc[r.hc.length-1];
- return [['Victoire '+Hn,r.p1],['Victoire '+An,r.p2],[Hn+' gagne au moins un '+U.s,r.oneA],[An+' gagne au moins un '+U.s,r.oneB],[D+' +'+fr(h[0])+' '+U.g+' (handicap)',1-h[1]],['Plus de '+fr(r.tl[0][0])+' '+U.g,r.tl[0][1]],['Moins de '+fr(r.tl[4][0])+' '+U.g,1-r.tl[4][1]]]
-  .sort((x,y)=>y[1]-x[1]).filter(x=>x[1]<=0.9)[0]||['—',0]}
+ return pick90([['Victoire '+Hn,r.p1],['Victoire '+An,r.p2],[Hn+' gagne au moins un '+U.s,r.oneA],[An+' gagne au moins un '+U.s,r.oneB],[D+' +'+fr(h[0])+' '+U.g+' (handicap)',1-h[1]],['Plus de '+fr(r.tl[0][0])+' '+U.g,r.tl[0][1]],['Moins de '+fr(r.tl[4][0])+' '+U.g,1-r.tl[4][1]]]
+  )}
 function omarkets(r,Hn,An){
  if(r.sp==='tennis'||r.sp==='badminton')return rmarkets(r,Hn,An);
  if(r.sp==='coupe'){const lv=x=>x>1?' (niveau D'+x+')':'';return (r.leg?'':card('Qualification (prolongation et tirs au but compris)',rowP(Hn+lv(r.lvH),r.q1,r.q1>=.5)+rowP(An+lv(r.lvA),r.q2,r.q2>.5)))+omarkets(Object.assign({},r,{sp:'euro'}),Hn,An)}
@@ -704,12 +705,12 @@ function opicks(r,Hn,An){
  return [res,g];
 }
 function osafe(r,Hn,An){
- if(r.sp==='coupe'){const c=safeCands(r,Hn,An),q=r.leg?[]:[['Qualification '+Hn,r.q1],['Qualification '+An,r.q2]];return [c,...q].filter(x=>x[1]<=0.9).sort((x,y)=>y[1]-x[1])[0]||['—',0]}
+ if(r.sp==='coupe')return safeCands(r,Hn,An);
  if(r.sp==='tennis'||r.sp==='badminton')return rsafe(r,Hn,An);
  if(r.sp==='euro')return safeCands(r,Hn,An);
  const c=r.sp==='basket'?[['Victoire '+Hn,r.p1],['Victoire '+An,r.p2],[(r.fav===1?An:Hn)+' +'+fr(r.dog[0])+' (handicap)',r.dog[1]],['Plus de '+fr(r.tl[0][0])+' points',r.tl[0][1]],['Moins de '+fr(r.tl[4][0])+' points',1-r.tl[4][1]]]
-  :[['Victoire '+Hn+' (prol. incl.)',r.w1],['Victoire '+An+' (prol. incl.)',r.w2],[Hn+' ou nul (60 min)',r.p1+r.px],['Nul ou '+An+' (60 min)',r.px+r.p2],['Plus de 3,5 buts',r.ov[0][1]],['Moins de 7,5 buts',1-r.ov[4][1]]];
- return c.sort((x,y)=>y[1]-x[1]).filter(x=>x[1]<=0.9)[0]||['—',0];
+  :[['Victoire '+Hn+' (prol. incl.)',r.w1],['Victoire '+An+' (prol. incl.)',r.w2],['Plus de 3,5 buts',r.ov[0][1]],['Moins de 7,5 buts',1-r.ov[4][1]]];
+ return pick90(c);
 }
 function allDay(F){
  F=F||FIX;const D=dayData(F).map(d=>Object.assign(d,{sp:'foot'}));
@@ -801,9 +802,9 @@ function renderDay(){
 function renderSafe(){
  const D=allDay().filter(d=>!/confirmer/.test(d.note||''));let html='';
  ['foot','coupe','euro','basket','hockey','tennis','badminton'].forEach(sp=>{
-  const S=D.filter(d=>d.sp===sp).map(d=>{const c=sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=0.70).sort((a,b)=>b.p-a.p).slice(0,10);
+  const S=D.filter(d=>d.sp===sp).map(d=>{const c=sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=SMIN).sort((a,b)=>b.p-a.p).slice(0,10);
   html+=`<h2 style="margin-top:28px">${SPN[sp]} <span class="small">· ${S.length} proposition${S.length>1?'s':''}</span></h2>`;
-  if(!S.length){html+=D.some(d=>d.sp===sp)?'<div class="card">Aucun pari au-dessus de 70 % aujourd\'hui pour ce sport.</div>':(FIX.info&&FIX.info[sp]?`<div class="card">${esc(FIX.info[sp])}</div>`:'<div class="card">Pas de match au programme aujourd\'hui.</div>');return}
+  if(!S.length){html+=D.some(d=>d.sp===sp)?'<div class="card">Aucun pari à 90 % ou plus aujourd\'hui pour ce sport : nous préférons ne rien proposer plutôt qu\'un pari moins sûr.</div>':(FIX.info&&FIX.info[sp]?`<div class="card">${esc(FIX.info[sp])}</div>`:'<div class="card">Pas de match au programme aujourd\'hui.</div>');return}
   html+=S.map((x,k)=>`<div class="safe"><span class="n">${k+1}</span><span><span class="bet">${esc(x.bet)}</span><br><span class="small">${esc(x.d.h)} – ${esc(x.d.a)} · ${esc(x.d.l.n)}${x.d.tm?' · '+esc(x.d.tm):''}</span>${stSpan(FIX.date,x.d)}${gm(x.bet,x.d).replace('✓','✓ Gagné').replace('✗','✗ Perdu')}</span><span class="pr">${Math.round(x.p*100)} %</span><span class="sub">Cote juste ${fo(x.p)} : jouable seulement si le bookmaker propose plus.</span></div>`).join('');
   const comb=S.reduce((s,x)=>s*x.p,1);
   html+=`<p class="small" style="margin:6px 0 0">Si vous combiniez ces ${S.length} paris : ${pc(comb)} de chances qu'ils passent tous (cote juste ${fo(comb)}).</p>`;
@@ -944,8 +945,8 @@ function renderPlan(){
 let calD=[];
 function renderCalBest(){
  const P=planGet(),has=x=>P.some(y=>y.d===calSel&&y.h===x.d.h&&y.a===x.d.a&&y.bet===x.bet);
- const B=calD.map(d=>{const c=d.sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=0.70).sort((a,b)=>b.p-a.p).slice(0,10);
- $('calBest').innerHTML=B.length?B.map((x,k)=>`<div class="safe"><span class="n">${k+1}</span><span><span class="bet">${esc(x.bet)}</span><br><span class="small">${esc(x.d.h)} – ${esc(x.d.a)} · ${esc(x.d.l.n)} · ${esc(x.d.tm||'')}</span></span><span class="pr">${Math.round(x.p*100)} %</span><span class="sub">${has(x)?'<span class="small pos">Dans mon plan ✓</span>':`<button type="button" class="addb" data-add="${k}">Ajouter à mon plan</button>`}</span></div>`).join(''):'<div class="card">Aucun pari au-dessus de 70 % ce jour-là.</div>';
+ const B=calD.map(d=>{const c=d.sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=SMIN).sort((a,b)=>b.p-a.p).slice(0,10);
+ $('calBest').innerHTML=B.length?B.map((x,k)=>`<div class="safe"><span class="n">${k+1}</span><span><span class="bet">${esc(x.bet)}</span><br><span class="small">${esc(x.d.h)} – ${esc(x.d.a)} · ${esc(x.d.l.n)} · ${esc(x.d.tm||'')}</span></span><span class="pr">${Math.round(x.p*100)} %</span><span class="sub">${has(x)?'<span class="small pos">Dans mon plan ✓</span>':`<button type="button" class="addb" data-add="${k}">Ajouter à mon plan</button>`}</span></div>`).join(''):'<div class="card">Aucun pari à 90 % ou plus ce jour-là.</div>';
  $('calBest').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const x=B[+b.dataset.add],Q=planGet();Q.push({d:calSel,tm:x.d.tm,h:x.d.h,a:x.d.a,comp:x.d.l.n,bet:x.bet,p:+x.p.toFixed(4)});planSet(Q);renderPlan();renderCalBest()};
 }
 function renderCal(){
@@ -963,7 +964,7 @@ function renderCal(){
 function renderToday(){
  const el=$('resToday');if(!el)return;const D=allDay(),done=D.filter(d=>{const L=liveOf(d);return L&&(L.state==='in'||L.state==='post')});
  if(!done.length){el.innerHTML='';return}
- const safe=new Set();['foot','coupe','euro','basket','hockey','tennis','badminton'].forEach(sp=>{D.filter(d=>d.sp===sp&&!/confirmer/.test(d.note||'')).map(d=>{const c=sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=0.70).sort((a,b)=>b.p-a.p).slice(0,10).forEach(x=>safe.add(x.d.h+'|'+x.d.a+'|'+x.bet))});
+ const safe=new Set();['foot','coupe','euro','basket','hockey','tennis','badminton'].forEach(sp=>{D.filter(d=>d.sp===sp&&!/confirmer/.test(d.note||'')).map(d=>{const c=sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);return {d,bet:c[0],p:c[1]}}).filter(x=>x.p>=SMIN).sort((a,b)=>b.p-a.p).slice(0,10).forEach(x=>safe.add(x.d.h+'|'+x.d.a+'|'+x.bet))});
  let n=0,g=0,on=0,og=0;const lab=r=>r==='g'?'✓ Gagné':r==='p'?'✗ Perdu':r==='a'?'Annulé':'En attente';
  const rows=done.map(d=>{const L=liveOf(d),pk=(d.sp==='foot'?picks(d.r,d.h,d.a):opicks(d.r,d.h,d.a)).filter(b=>b[1]!=null).map(b=>({bet:b[0]}));
   const c=d.sp==='foot'?safeCands(d.r,d.h,d.a):osafe(d.r,d.h,d.a);if(safe.has(d.h+'|'+d.a+'|'+c[0])){const e=pk.find(b=>b.bet===c[0]);if(e)e.oijm=1;else pk.push({bet:c[0],oijm:1})}
