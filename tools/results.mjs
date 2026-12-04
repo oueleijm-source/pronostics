@@ -53,21 +53,20 @@ async function snapshot(indexPath, out) {
   const dom = new JSDOM(fs.readFileSync(indexPath, 'utf8'), { runScripts: 'dangerously', url: 'https://x.test/', beforeParse(w) { w.scrollTo = () => {}; } });
   await new Promise(r => setTimeout(r, 400));
   const A = dom.window.__api, F = A.FIX, D = A.allDay();
-  const safe = new Set();
+  const zone = new Map();
   for (const sp of ['foot', 'coupe', 'euro', 'basket', 'hockey', 'tennis', 'badminton']) {
-    D.filter(d => d.sp === sp && !/confirmer/.test(d.note || '')).map(d => { const c = sp === 'foot' ? A.safeCands(d.r, d.h, d.a) : A.osafe(d.r, d.h, d.a); return { k: d.h + '|' + d.a, bet: c[0], p: c[1] }; })
-      .filter(x => x.p >= 0.90).sort((a, b) => b.p - a.p).slice(0, 10).forEach(x => safe.add(x.k + '|' + x.bet));
+    const Z = A.zoneLists(D.filter(d => !/confirmer/.test(d.note || '')), sp);
+    [...Z.S90.map(x => [x, 1]), ...Z.S75.map(x => [x, 2])].forEach(([x, z]) => { const k = x.d.h + '|' + x.d.a; zone.set(k, [...(zone.get(k) || []), [x.bet, x.p, z]]); });
   }
   const items = D.map(d => {
     const pk = d.sp === 'foot' ? A.picks(d.r, d.h, d.a) : A.opicks(d.r, d.h, d.a);
     const bets = pk.filter(b => b[1] != null).map(b => ({ bet: b[0], p: +b[1].toFixed(4) }));
-    const c = d.sp === 'foot' ? A.safeCands(d.r, d.h, d.a) : A.osafe(d.r, d.h, d.a);
-    if (safe.has(d.h + '|' + d.a + '|' + c[0])) { const e = bets.find(b => b.bet === c[0]); if (e) e.oijm = 1; else bets.push({ bet: c[0], p: +c[1].toFixed(4), oijm: 1 }); }
+    (zone.get(d.h + '|' + d.a) || []).forEach(z => { const e = bets.find(b => b.bet === z[0]); if (e) e.oijm = z[2]; else bets.push({ bet: z[0], p: +z[1].toFixed(4), oijm: z[2] }); });
     return { sp: d.sp, comp: (d.l.c ? d.l.c + ' · ' : '') + d.l.n, tm: d.tm, h: d.h, a: d.a, note: d.note || '', bets };
   });
   fs.writeFileSync(out, JSON.stringify({ date: F.date, label: F.label, items }, null, 1));
   dom.window.close();
-  console.log(`Snapshot ${F.date} : ${items.length} matchs, ${items.reduce((s, i) => s + i.bets.length, 0)} paris (${safe.size} BY OIJM).`);
+  console.log(`Snapshot ${F.date} : ${items.length} matchs, ${items.reduce((s, i) => s + i.bets.length, 0)} paris (${[...zone.values()].flat().filter(z => z[2] === 1).length} zone 90, ${[...zone.values()].flat().filter(z => z[2] === 2).length} zone 75-89).`);
 }
 function gradeAll(snapPath, scoresPath, indexPath) {
   const S = readJ(snapPath), SC = readJ(scoresPath);
