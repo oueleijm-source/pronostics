@@ -2,6 +2,7 @@
 // Le registre privé (codes, historique, dernier contenu) est un fichier JSON PRIVÉ, jamais publié sur GitHub.
 //   node tools/premium.mjs auto     <index.html> <secret.json> <payload.json>   contenu calculé du jour (+ ticket ajouté au bilan)
 //   node tools/premium.mjs seal     <index.html> <secret.json> [payload.json]   chiffre le contenu pour les codes actifs
+//      (le nom et le numéro masqué du titulaire sont chiffrés avec chaque code et affichés dans son Premium)
 //   node tools/premium.mjs newcode  <secret.json> <essai|jour|semaine|mois> [nom] [--tel 07…] [--force]   crée un code (puis lancer seal)
 //      essai = 2 jours, un seul par numéro WhatsApp (refusé si le numéro a déjà eu un essai, sauf --force)
 //   node tools/premium.mjs revoke   <secret.json> <CODE>                        désactive un code (puis lancer seal)
@@ -11,7 +12,9 @@ const { subtle } = globalThis.crypto;
 const IT = 150000;
 const DAYS = { essai: 2, jour: 1, semaine: 7, mois: 30, permanent: 36500 };
 const tel = s => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-10) : ''; };
-const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+// 0757510559 → « 07 •• •• 05 59 » : assez pour reconnaître l'abonné, sans afficher tout le numéro.
+const maskTel = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 8 ? `${d.slice(0, 2)}\u00a0••\u00a0••\u00a0${d.slice(-4, -2)}\u00a0${d.slice(-2)}` : ''; };
+const ALPH ='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const b64 = u => Buffer.from(u).toString('base64');
 const enc = s => new TextEncoder().encode(s);
 const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -37,7 +40,10 @@ async function seal(indexPath, secretPath, payloadPath) {
     const s = rnd(16), kiv = rnd(12);
     const base = await subtle.importKey('raw', enc(norm(c.code)), 'PBKDF2', false, ['deriveKey']);
     const kek = await subtle.deriveKey({ name: 'PBKDF2', salt: s, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-    const w = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: kiv }, kek, K));
+    // Clé de contenu (32 octets) + titulaire du code ({n: nom, t: numéro masqué}), chiffrés ensemble pour ce seul code.
+    const who = (c.name || c.tel) ? enc(JSON.stringify({ n: c.name || '', t: maskTel(c.tel) })) : new Uint8Array(0);
+    const blob = new Uint8Array(32 + who.length); blob.set(K); blob.set(who, 32);
+    const w = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: kiv }, kek, blob));
     keys.push({ id: await idOf(c.code), s: b64(s), iv: b64(kiv), ct: b64(w), exp: c.exp, plan: c.plan });
   }
   keys.sort(() => Math.random() - .5);

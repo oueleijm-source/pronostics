@@ -112,7 +112,9 @@ details.fxd>summary{list-style:none}details.fxd>summary::-webkit-details-marker{
 .wa{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;margin-top:6px;border-radius:10px;background:#1faa59;color:#fff;font-weight:600;text-decoration:none}
 .codebox label{display:block;margin-bottom:8px}.coderow{display:flex;gap:10px;flex-wrap:wrap}.coderow input{flex:1 1 220px;text-transform:uppercase;letter-spacing:.06em}
 .ok{color:var(--pos)}.ko{color:var(--neg)}
-.ticket{background:linear-gradient(160deg,#0f2a22,#111a2c);border:1px solid #1d4d3b;border-radius:18px;padding:18px}
+.ticket{position:relative;overflow:hidden;background:linear-gradient(160deg,#0f2a22,#111a2c);border:1px solid #1d4d3b;border-radius:18px;padding:18px}
+.ticket>*:not(.wm){position:relative}.wm{position:absolute;inset:-40%;transform:rotate(-24deg);font-size:13px;line-height:34px;font-weight:700;color:#fff;opacity:.06;pointer-events:none;user-select:none;word-spacing:4px;overflow:hidden}
+.wmline{margin:10px 0 0;text-align:right;color:#f5c542;font-weight:600}.owner{margin-bottom:16px;border-color:#f5c542}
 .ticket .sel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px dashed #2a3c58}
 .ticket .sel:last-of-type{border-bottom:0}.ticket .bet{font-weight:700;font-size:18px}.ticket .pr{font-family:"Barlow Condensed";font-weight:800;font-size:24px;color:var(--acc);text-align:right}
 .ticket .tot{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-top:10px;padding-top:12px;border-top:1px solid #2a3c58;flex-wrap:wrap}
@@ -901,10 +903,11 @@ async function premOpen(code){
   try{
    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveKey']);
    const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(e.s),iterations:PREM.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},kek,b64d(e.ct));
-   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+   const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},kek,b64d(e.ct)));
+   const key=await crypto.subtle.importKey('raw',raw.slice(0,32),'AES-GCM',false,['decrypt']);
    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(PREM.iv)},key,b64d(PREM.ct));
-   return {data:JSON.parse(new TextDecoder().decode(pt)),exp:e.exp,plan:e.plan};
+   let who=null;if(raw.length>32){try{who=JSON.parse(new TextDecoder().decode(raw.slice(32)))}catch(x){}}
+   return {data:JSON.parse(new TextDecoder().decode(pt)),exp:e.exp,plan:e.plan,who};
   }catch(err){}
  }
  throw new Error('bad');
@@ -931,13 +934,15 @@ function renderPrem(o){
  let offerTop='';if(o.plan==='essai'){let c='';try{c=localStorage.getItem(PKEY)||''}catch(e){};offerTop=offerCard(new Date(o.exp).getTime(),c)}
  const d=o.data,exp=new Date(o.exp),pl=o.plan==='essai'?{n:'Essai gratuit'}:o.plan==='permanent'?{n:'Accès permanent'}:PLANS.find(p=>p.id===o.plan);
  $('premMeta').innerHTML=`Formule ${esc(pl?pl.n:o.plan)}${o.plan==='permanent'?'':` · valable jusqu'au ${esc(exp.toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}))} GMT`} · contenu du ${esc(d.label||d.date)}`;
- let h=offerTop;
+ const W=o.who&&(o.who.n||o.who.t)?[o.who.n,o.who.t].filter(Boolean).join(' · '):'';
+ const wm=W?`<div class="wm" aria-hidden="true">${(esc(W)+' &nbsp; ').repeat(40)}</div>`:'';
+ let h=(W?`<div class="card owner">🔒 Accès personnel de <b>${esc(W)}</b>. Ce code est lié à votre nom : merci de ne pas le partager.</div>`:'')+offerTop;
  // ticket
  h+='<h2>Ticket du jour</h2>';
  if(d.ticket&&d.ticket.sel&&d.ticket.sel.length){
-  h+=`<div class="ticket">${d.ticket.sel.map(s=>`<div class="sel"><span><span class="bet">${esc(s.bet)}</span><br><span class="small">${esc(s.h)} – ${esc(s.a)} · ${esc(s.comp)}${s.tm?' · '+esc(s.tm)+' GMT':''}</span></span><span class="pr">${Math.round(s.p*100)} %</span></div>`).join('')}
+  h+=`<div class="ticket">${wm}${d.ticket.sel.map(s=>`<div class="sel"><span><span class="bet">${esc(s.bet)}</span><br><span class="small">${esc(s.h)} – ${esc(s.a)} · ${esc(s.comp)}${s.tm?' · '+esc(s.tm)+' GMT':''}</span></span><span class="pr">${Math.round(s.p*100)} %</span></div>`).join('')}
   <div class="tot"><span>Probabilité que le ticket passe<br><b>${pc(d.ticket.p)}</b></span><span style="text-align:right">Cote juste du combiné<br><b>${fo(d.ticket.p)}</b></span></div>
-  <p class="small" style="margin:8px 0 0">À jouer seulement si la cote proposée par votre bookmaker est supérieure à ${fo(d.ticket.p)}.</p></div>`;
+  <p class="small" style="margin:8px 0 0">À jouer seulement si la cote proposée par votre bookmaker est supérieure à ${fo(d.ticket.p)}.</p>${W?`<p class="small wmline">Ticket personnel · ${esc(W)}</p>`:''}</div>`;
  }else h+='<div class="card">Pas de ticket aujourd\'hui : pas assez de matchs fiables au programme.</div>';
  // value bets
  h+='<h2 class="psec">Value bets</h2>';
