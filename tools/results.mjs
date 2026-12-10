@@ -1,7 +1,7 @@
 // Prono OIJM — résultats des pronostics (gagné / perdu).
 //   node tools/results.mjs snapshot <index.html> <snap.json>            pronostics du jour tels qu'affichés (à lancer sur le fichier de la veille, AVANT de le mettre à jour)
 //   node tools/results.mjs grade <snap.json> <scores.json> <index.html>  note chaque pari avec les scores réels et écrit const PREV=… dans index.html
-// scores.json : { "Domicile|Extérieur": { ... } } avec selon le sport :
+// scores.json : { "Domicile|Extérieur": { ... } } (ou "Compétition|Domicile|Extérieur" si deux matchs portent les mêmes noms) avec selon le sport :
 //   foot / coupes d'Europe : {"s":[2,1]}  (score à 90 min)        coupes nationales : {"s":[1,1],"q":"h"|"a"} (q = qualifié)
 //   hockey : {"s":[2,2],"f":[3,2]} (s = 60 min, f = score final avec prolongation/tirs au but)
 //   basket : {"s":[110,104]} (score final, prolongation comprise)
@@ -72,7 +72,7 @@ function gradeAll(snapPath, scoresPath, indexPath) {
   const S = readJ(snapPath), SC = readJ(scoresPath);
   let n = 0, g = 0, missing = [];
   for (const m of S.items) {
-    const sc = SC[m.h + '|' + m.a]; m.score = scoreTxt(m, sc); if (!sc) missing.push(m.h + ' – ' + m.a);
+    const sc = SC[m.comp + '|' + m.h + '|' + m.a] || SC[m.h + '|' + m.a]; m.score = scoreTxt(m, sc); if (!sc) missing.push(m.h + ' – ' + m.a);
     for (const b of m.bets) { b.res = grade(b.bet, m, sc); if (b.res === 'g' || b.res === 'p') { n++; if (b.res === 'g') g++; } }
   }
   S.items = S.items.filter(m => m.score);
