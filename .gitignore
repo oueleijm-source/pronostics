@@ -1,3 +1,4 @@
 tools/node_modules/
 *.secret.json
 secret.json
+tools/package-lock.json
